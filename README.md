@@ -31,17 +31,19 @@ Las versiones y el despliegue se definirán al preparar los entornos de desarrol
 
 ```text
 meteoro-ia/
-├── backend/       # API Java / Spring Boot
-├── frontend/      # Aplicación web Angular
-├── ai-service/    # Adaptador y lógica de IA
-├── database/      # Esquema y migraciones SQL
-└── docs/          # Arquitectura y contratos de integración
+├── backend-spring/  # API Java / Spring Boot
+├── frontend-angular/ # Aplicación web Angular
+├── ai-service/      # Adaptador y lógica de IA
+├── database/        # Esquema y migraciones SQL
+└── docs/            # Arquitectura y contratos de integración
 ```
 
 ## Documentos
 
 - [Arquitectura](docs/architecture.md)
 - [Contrato inicial de API](docs/api-contract.md)
+- [Borrador del pitch de una página](docs/pitch-propuesta.md)
+- [Esquema inicial de base de datos](database/schema.sql)
 
 ## Estado del proyecto
 
