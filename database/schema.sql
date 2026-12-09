@@ -76,6 +76,30 @@ CREATE TABLE IF NOT EXISTS incident_reports (
         ))
 );
 
+-- El backend administra latitud y longitud como columnas numéricas.
+-- Este trigger mantiene la columna espacial para las consultas de PostGIS.
+CREATE OR REPLACE FUNCTION set_incident_report_location()
+RETURNS TRIGGER AS $$
+BEGIN
+    NEW.location :=
+        ST_SetSRID(ST_MakePoint(NEW.longitude, NEW.latitude), 4326)::geography;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS trg_set_incident_report_location_insert ON incident_reports;
+DROP TRIGGER IF EXISTS trg_set_incident_report_location_update ON incident_reports;
+
+CREATE TRIGGER trg_set_incident_report_location_insert
+BEFORE INSERT ON incident_reports
+FOR EACH ROW
+EXECUTE FUNCTION set_incident_report_location();
+
+CREATE TRIGGER trg_set_incident_report_location_update
+BEFORE UPDATE OF latitude, longitude ON incident_reports
+FOR EACH ROW
+EXECUTE FUNCTION set_incident_report_location();
+
 CREATE INDEX IF NOT EXISTS idx_incident_reports_created_at
     ON incident_reports (created_at DESC);
 
@@ -132,6 +156,21 @@ CREATE TABLE IF NOT EXISTS incident_status_history (
 CREATE INDEX IF NOT EXISTS idx_incident_status_history_report_id
     ON incident_status_history (report_id, changed_at DESC);
 
--- La aplicación debe construir location con ST_SetSRID(ST_MakePoint(longitude, latitude), 4326)::geography.
--- No guardar imágenes binarias en estas tablas: almacenar archivos fuera de Git y conservar storage_key.
--- La autenticación y la tabla de usuarios se incorporarán cuando se acuerde el modelo de acceso.
+-- Embeddings semánticos de cada reporte (ver database/migrations/002_report_embeddings.sql).
+CREATE TABLE IF NOT EXISTS incident_report_embeddings (
+    report_id UUID PRIMARY KEY REFERENCES incident_reports(id) ON DELETE CASCADE,
+    model_name VARCHAR(120) NOT NULL,
+    dimensions INTEGER NOT NULL,
+    embedding DOUBLE PRECISION[] NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
+    CONSTRAINT chk_report_embedding_dimensions
+        CHECK (dimensions > 0 AND cardinality(embedding) = dimensions)
+);
+
+CREATE INDEX IF NOT EXISTS idx_incident_report_embeddings_model
+    ON incident_report_embeddings (model_name);
+
+-- No guardar imágenes binarias en estas tablas: almacenar archivos fuera de Git.
+-- La aplicación conserva en storage_key la referencia al archivo guardado.

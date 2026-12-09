@@ -1,34 +1,57 @@
 # Frontend — Angular
 
-Aplicación web responsive de Meteoro IA.
+Portal ciudadano responsive de Meteoro IA (Angular 22 + Leaflet/OpenStreetMap).
 
-## Interfaces
+## Implementado
 
-### Portal ciudadano
-- Formulario accesible para registrar incidencias.
-- Adjuntar evidencia fotográfica.
-- Capturar ubicación con permiso explícito del navegador o permitir selección manual.
-- Mostrar código de seguimiento y estado público.
+- **Reportar** (`/`): descripción, fecha opcional, ubicación con GPS del celular o tocando el mapa (el pin se puede arrastrar) y referencia.
+  - El borrador se guarda en el navegador: si se cae la señal no se pierde lo escrito.
+  - Al enviar muestra el código de seguimiento en grupos de 4 (fácil de dictar), el tipo sugerido por la IA y cuántos reportes parecidos hay cerca.
+  - Aviso visible de llamar al 116 (Bomberos) o 105 (Policía) si hay personas en peligro.
+- **Seguir mi reporte** (`/seguimiento` y `/seguimiento/{codigo}`): acepta el código con espacios, guiones o minúsculas y muestra el avance del reporte.
 
-### Panel administrativo
-- Listado paginado y filtrable.
-- Detalle de reporte y evidencias.
-- Categoría y prioridad sugeridas por IA.
-- Revisión y corrección humana.
-- Mapa de reportes y seguimiento de estados.
+## Requisitos
 
-## Organización prevista
+- Node.js 22.22.3 o superior (o 24.15+).
+- Backend Spring Boot corriendo en `http://localhost:8080`.
+
+## Ejecutar en local
+
+```powershell
+cd frontend-angular
+npm install
+npm start
+```
+
+Abrir `http://localhost:4200`. `proxy.conf.json` redirige `/api` al backend en el puerto 8080, así que no hace falta configurar CORS en desarrollo.
+
+Para probar desde el celular en la misma red Wi-Fi:
+
+```powershell
+npx ng serve --host 0.0.0.0
+```
+
+y abrir `http://IP-DE-TU-PC:4200`. El GPS del navegador exige HTTPS fuera de `localhost`; en ese caso marca la ubicación en el mapa.
+
+## Pruebas y build
+
+```powershell
+npm test -- --watch=false
+npm run build
+```
+
+## Organización
 
 ```text
 src/app/
-├── core/          # configuración, interceptores y sesión
-├── shared/        # componentes reutilizables
-├── features/
-│   ├── citizen-report/
-│   ├── tracking/
-│   ├── admin-reports/
-│   └── incident-map/
-└── app.routes.ts
+├── core/       # modelos, servicio de API, etiquetas en español, borrador, código de seguimiento
+├── shared/     # selector de ubicación (Leaflet) y ticket del código
+└── features/
+    ├── citizen-report/   # formulario de reporte
+    └── tracking/         # consulta pública del estado
 ```
 
-La interfaz debe funcionar en pantallas pequeñas, mostrar claramente los errores de conexión y conservar el borrador del formulario cuando sea posible. No asumir que todos los ciudadanos tienen GPS o conexión estable.
+## Pendiente
+
+- Adjuntar foto de evidencia.
+- Panel administrativo (listado, revisión, mapa de reportes y reportes relacionados).

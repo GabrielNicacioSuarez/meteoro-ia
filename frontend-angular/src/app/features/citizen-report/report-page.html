@@ -1,0 +1,186 @@
+@if (result(); as r) {
+  <section class="page page-result" aria-labelledby="done-title">
+    <div class="success-banner">
+      <span class="success-icon" aria-hidden="true">✓</span>
+      <div>
+        <p class="eyebrow">Registro completado</p>
+        <h1 id="done-title">Tu reporte fue enviado</h1>
+        <p>Gracias por ayudar a mantener informada a tu comunidad.</p>
+      </div>
+    </div>
+
+    <p class="lead result-lead">Guarda tu código. Lo necesitarás para consultar el avance de tu reporte.</p>
+    <app-tracking-ticket [code]="r.trackingCode" />
+
+    <section class="result-card" aria-labelledby="analysis-title">
+      <div class="section-heading">
+        <span class="section-icon" aria-hidden="true">✦</span>
+        <div>
+          <p class="eyebrow">Análisis automático</p>
+          <h2 id="analysis-title">Información del reporte</h2>
+        </div>
+      </div>
+      <dl class="summary summary-grid">
+        <div>
+          <dt>Tipo de incidencia sugerido</dt>
+          <dd>{{ categoryLabel(r.suggestedCategory) }}</dd>
+        </div>
+        @if (r.suggestedPriority) {
+          <div>
+            <dt>Prioridad sugerida</dt>
+            <dd><span class="priority-pill" [class]="'priority-pill priority-' + r.suggestedPriority.toLowerCase()">{{ priorityLabels[r.suggestedPriority] }}</span></dd>
+          </div>
+        }
+        @if (r.aiSummary) {
+          <div class="summary-wide">
+            <dt>Resumen</dt>
+            <dd>{{ r.aiSummary }}</dd>
+          </div>
+        }
+      </dl>
+      @if (r.relatedReportsCount !== null && r.relatedReportsCount !== undefined && r.relatedReportsCount > 0) {
+        <p class="related-note">
+          <strong>{{ r.relatedReportsCount }} posible(s) reporte(s) relacionado(s).</strong>
+          El sistema detectó incidencias parecidas por su descripción, ubicación y fecha. Esto no significa que estén confirmadas.
+        </p>
+      }
+      <p class="ai-disclaimer">La categoría y la prioridad son sugerencias automáticas. La información debe ser revisada por un responsable.</p>
+    </section>
+
+    <div class="result-actions">
+      <a class="btn-primary" [routerLink]="['/seguimiento', r.trackingCode]">Consultar estado del reporte <span aria-hidden="true">→</span></a>
+      <button type="button" class="btn-secondary" (click)="startNewReport()">Registrar otra incidencia</button>
+    </div>
+  </section>
+} @else {
+  <section class="page report-page" aria-labelledby="report-title">
+    <div class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="live-dot" aria-hidden="true"></span> Plataforma ciudadana · Trujillo</p>
+        <h1 id="report-title">Tu reporte puede<br /><span>hacer la diferencia.</span></h1>
+        <p class="lead">Ayúdanos a identificar incidencias por lluvias en tu comunidad. Reporta lo que ocurre y comparte su ubicación.</p>
+        <div class="hero-meta">
+          <span><span aria-hidden="true">⌖</span> Reporte geolocalizado</span>
+          <span><span aria-hidden="true">✦</span> Clasificación con IA</span>
+        </div>
+      </div>
+      <div class="hero-visual" aria-hidden="true">
+        <div class="weather-orbit orbit-one"></div>
+        <div class="weather-orbit orbit-two"></div>
+        <div class="weather-cloud">☁</div>
+        <div class="weather-rain rain-one"></div>
+        <div class="weather-rain rain-two"></div>
+        <div class="weather-rain rain-three"></div>
+        <div class="weather-signal">!</div>
+        <span class="visual-caption">La prevención<br />empieza contigo</span>
+      </div>
+    </div>
+
+    <aside class="emergency" role="note">
+      <span class="emergency-icon" aria-hidden="true">!</span>
+      <div>
+        <strong>¿Hay personas en peligro inmediato?</strong>
+        <span>Comunícate primero con los servicios de emergencia: Bomberos <a href="tel:116">116</a> · Policía <a href="tel:105">105</a>. Este formulario no reemplaza una llamada de emergencia.</span>
+      </div>
+    </aside>
+
+    @if (restoredDraft()) {
+      <p class="draft-note"><span aria-hidden="true">↻</span> Recuperamos el borrador que dejaste sin enviar.</p>
+    }
+
+    <div class="form-layout">
+      <form class="report-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        <div class="form-heading">
+          <div>
+            <p class="eyebrow">Nuevo reporte</p>
+            <h2>Cuéntanos qué sucede</h2>
+            <p>Completa los datos para que podamos ubicar y entender la incidencia.</p>
+          </div>
+          <span class="required-note">* Campo obligatorio</span>
+        </div>
+
+        <fieldset>
+          <legend><span class="step">01</span><span>Describe la incidencia</span></legend>
+          <label for="description">¿Qué está pasando? <span class="required-mark">*</span></label>
+          <textarea
+            id="description"
+            formControlName="description"
+            rows="5"
+            [attr.maxlength]="maxDescription"
+            placeholder="Ejemplo: El agua de la lluvia está ingresando a las viviendas de la cuadra..."
+            [attr.aria-invalid]="showError('description')"
+            aria-describedby="description-help description-error"
+          ></textarea>
+          <div class="field-meta">
+            <p id="description-help" class="help">Describe qué ocurre, desde cuándo y qué zonas o servicios están afectados.</p>
+            <span class="char-count">{{ form.controls.description.value.length }}/{{ maxDescription }}</span>
+          </div>
+          @if (showError('description')) {
+            <p id="description-error" class="field-error" role="alert">Escribe al menos 10 caracteres describiendo la incidencia.</p>
+          }
+
+          <label for="occurredAt">¿Cuándo empezó? <span class="optional">Opcional</span></label>
+          <input id="occurredAt" type="datetime-local" formControlName="occurredAt" />
+        </fieldset>
+
+        <div class="form-divider"></div>
+
+        <fieldset>
+          <legend><span class="step">02</span><span>Ubica el incidente</span></legend>
+          <p class="fieldset-intro">Marca en el mapa el punto donde ocurre la incidencia. Puedes mover el marcador para ajustar la ubicación.</p>
+          <app-location-picker [value]="location()" (valueChange)="onLocationChange($event)" />
+          @if (submitted() && !location()) {
+            <p class="field-error" role="alert">Marca la ubicación en el mapa o usa tu ubicación actual.</p>
+          }
+
+          <label for="addressReference">Referencia para llegar <span class="optional">Opcional</span></label>
+          <input
+            id="addressReference"
+            type="text"
+            formControlName="addressReference"
+            maxlength="500"
+            placeholder="Ej. Frente al mercado, cuadra 5 de la avenida..."
+          />
+        </fieldset>
+
+        @if (errorMessage()) {
+          <p class="form-error" role="alert">{{ errorMessage() }}</p>
+        }
+
+        <div class="submit-area">
+          <button type="submit" class="btn-primary btn-block" [disabled]="submitting()">
+            {{ submitting() ? 'Enviando reporte…' : 'Enviar reporte' }}
+            <span aria-hidden="true">→</span>
+          </button>
+          @if (submitting()) {
+            <p class="help center" aria-live="polite">Puede tardar unos segundos mientras se clasifica tu reporte.</p>
+          }
+          <p class="privacy-note"><span aria-hidden="true">▣</span> Tu reporte se utilizará para orientar la atención de incidencias ciudadanas.</p>
+        </div>
+      </form>
+
+      <aside class="info-rail">
+        <section class="info-card how-card">
+          <p class="eyebrow">Es sencillo</p>
+          <h2>¿Cómo funciona?</h2>
+          <ol class="how-list">
+            <li><span>1</span><div><strong>Describe</strong><p>Cuéntanos qué sucede en tu zona.</p></div></li>
+            <li><span>2</span><div><strong>Ubica</strong><p>Marca el punto exacto en el mapa.</p></div></li>
+            <li><span>3</span><div><strong>Haz seguimiento</strong><p>Recibe un código para consultar el avance.</p></div></li>
+          </ol>
+        </section>
+        <section class="info-card ai-card">
+          <span class="ai-spark" aria-hidden="true">✦</span>
+          <p class="eyebrow">Tecnología al servicio de todos</p>
+          <h2>IA que ayuda a priorizar</h2>
+          <p>El sistema analiza la descripción para sugerir el tipo de incidencia y encontrar reportes que podrían estar relacionados.</p>
+          <span class="ai-tag">Análisis automático · Revisión humana</span>
+        </section>
+        <section class="info-card safety-card">
+          <span class="safety-icon" aria-hidden="true">盾</span>
+          <div><strong>Primero, tu seguridad</strong><p>No te acerques a zonas inundadas, cables caídos ni estructuras inestables para tomar fotografías o marcar un punto.</p></div>
+        </section>
+      </aside>
+    </div>
+  </section>
+}

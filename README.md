@@ -44,10 +44,40 @@ meteoro-ia/
 - [Contrato inicial de API](docs/api-contract.md)
 - [Borrador del pitch de una página](docs/pitch-propuesta.md)
 - [Esquema inicial de base de datos](database/schema.sql)
+- [Pruebas de reportes relacionados](docs/pruebas-reportes-similares.md)
 
 ## Estado del proyecto
 
-Etapa inicial: definición de arquitectura, contratos y estructura para el desarrollo colaborativo de la I Hackatón Cibertec Trujillo — Desafío Legión.
+Backend funcional en local:
+
+- [x] `POST /api/v1/reports`: registro de reportes con ubicación PostGIS y código de seguimiento.
+- [x] `GET /api/v1/public/reports/{trackingCode}`: consulta pública del estado.
+- [x] Clasificación con Qwen (`qwen3:4b`) vía Ollama: categoría, prioridad, resumen y confianza.
+- [x] Embeddings con BGE-M3 (`bge-m3`) vía Ollama y sugerencia de reportes relacionados por texto, distancia y tiempo.
+- [x] Frontend Angular responsive: reporte con mapa (Leaflet) y seguimiento por código. Ver [frontend-angular/README.md](frontend-angular/README.md).
+- [ ] Panel administrativo y evidencia fotográfica.
+- [ ] Autenticación para los endpoints `/admin`.
+
+## Ejecución local del backend
+
+1. Crear la base `meteoro_ia` y ejecutar `database/schema.sql`.
+   Si la base ya existía, ejecutar solo las migraciones nuevas de `database/migrations/` (por ejemplo `002_report_embeddings.sql`).
+2. Tener Ollama corriendo con los modelos:
+   ```powershell
+   ollama pull qwen3:4b
+   ollama pull bge-m3
+   ```
+3. Configurar `DB_URL`, `DB_USERNAME` y `DB_PASSWORD` (ver `backend-spring/.env.example`) y ejecutar `MeteoroApplication`.
+4. Para reportes creados antes de los embeddings:
+   ```powershell
+   curl.exe -i -X POST "http://localhost:8080/api/v1/admin/reports/embeddings/backfill?limit=50"
+   ```
+5. Ver reportes relacionados de un reporte:
+   ```powershell
+   curl.exe -i "http://localhost:8080/api/v1/admin/reports/{reportId}/related"
+   ```
+
+Más detalles en el [contrato de API](docs/api-contract.md).
 
 ## Principios de trabajo
 

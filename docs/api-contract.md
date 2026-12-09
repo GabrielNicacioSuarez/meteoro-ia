@@ -52,12 +52,19 @@ Response — `201 Created`:
 {
   "reportId": "uuid",
   "trackingCode": "codigo-no-secuencial",
-  "status": "RECEIVED",
-  "createdAt": "2026-12-09T18:00:00Z"
+  "status": "AI_ANALYZED",
+  "suggestedCategory": "FLOODING",
+  "suggestedPriority": "MEDIUM",
+  "aiSummary": "Posible acumulación de agua por lluvias.",
+  "aiConfidence": 0.86,
+  "createdAt": "2026-12-09T18:00:00Z",
+  "relatedReportsCount": 1
 }
 ```
 
-El código de seguimiento debe ser difícil de adivinar. La consulta pública asociada solo devuelve información no sensible.
+`relatedReportsCount` indica cuántos reportes cercanos y parecidos se encontraron con BGE-M3 (ver sección 6.1). Es `null` si no se pudo generar el embedding; en ese caso el reporte se registra igual y el embedding se puede generar después con el backfill. La respuesta pública no expone los reportes de otros ciudadanos, solo el conteo.
+
+El código de seguimiento debe ser difícil de adivinar. Si el análisis de IA no está disponible o falla su validación, el reporte se conserva en estado `RECEIVED` y los campos de clasificación quedan en `null`. La llamada a IA es síncrona en esta primera versión. La consulta pública asociada solo devuelve información no sensible.
 
 ## 2. Adjuntar evidencia
 
@@ -115,6 +122,65 @@ Devuelve descripción, ubicación, evidencias autorizadas, historial, análisis 
 `GET /api/v1/admin/reports/map?south=-8.15&west=-79.10&north=-8.00&east=-78.95`
 
 Devuelve solo los campos necesarios para los marcadores del mapa y respeta los permisos del usuario.
+
+## 6.1. Consultar reportes posiblemente relacionados
+
+`GET /api/v1/admin/reports/{reportId}/related`
+
+Implementado. Combina tres señales:
+
+1. **Ubicación** (PostGIS `ST_DWithin`): solo candidatos dentro de `radiusMeters` (por defecto 1000 m).
+2. **Tiempo**: fecha del incidente (`occurredAt`, o `createdAt` si no se indicó) dentro de `timeWindowHours` (por defecto 72 h).
+3. **Texto**: similitud coseno entre embeddings BGE-M3; mínimo `minSemanticSimilarity` (por defecto 0.70).
+
+Puntuación = `0.60 × similitud del texto + 0.25 × cercanía + 0.15 × cercanía temporal`. Se devuelven como máximo 5 sugerencias con puntuación ≥ 0.60, ordenadas de mayor a menor. Se excluyen reportes `REJECTED`. Los valores se configuran en `app.related-reports` (`application.yml`).
+
+Response — `200 OK`:
+
+```json
+{
+  "reportId": "uuid",
+  "embeddingModel": "bge-m3",
+  "radiusMeters": 1000.0,
+  "timeWindowHours": 72.0,
+  "minSemanticSimilarity": 0.7,
+  "relatedReports": [
+    {
+      "reportId": "uuid",
+      "status": "AI_ANALYZED",
+      "category": "FLOODING",
+      "descriptionPreview": "Agua acumulada en la calle, entra a las casas…",
+      "occurredAt": "2026-12-09T20:40:00Z",
+      "distanceMeters": 350,
+      "hoursApart": 2.0,
+      "semanticSimilarity": 0.8731,
+      "score": 0.8433
+    }
+  ]
+}
+```
+
+- `404` si el reporte no existe.
+- `503` si el reporte aún no tiene embedding y Ollama no está disponible.
+
+Las sugerencias son para revisión humana: el sistema **no** fusiona, oculta ni elimina reportes.
+
+## 6.2. Generar embeddings pendientes
+
+`POST /api/v1/admin/reports/embeddings/backfill?limit=50`
+
+Implementado. Genera embeddings para reportes que no los tienen (creados antes de esta funcionalidad o cuando Ollama estaba apagado). Máximo 200 por llamada.
+
+```json
+{
+  "embeddingModel": "bge-m3",
+  "processed": 2,
+  "failed": 0,
+  "remaining": 0
+}
+```
+
+> Pendiente: los endpoints `/admin` todavía no tienen autenticación. Usarlos solo en el entorno local hasta implementar seguridad.
 
 ## 7. Revisar y validar una clasificación
 
