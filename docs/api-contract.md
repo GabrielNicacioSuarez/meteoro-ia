@@ -112,10 +112,7 @@ Devuelve descripción, ubicación, evidencias autorizadas, historial, análisis 
 
 ## 6. Consultar reportes para mapa
 
-`GET /api/v1/admin/reports/map? south=-8.15&west=-79.10&north=-8.00&east=-78.95`
-
-El parámetro real debe enviarse sin espacios, por ejemplo:
-`/api/v1/admin/reports/map?south=-8.15&west=-79.10&north=-8.00&east=-78.95`.
+`GET /api/v1/admin/reports/map?south=-8.15&west=-79.10&north=-8.00&east=-78.95`
 
 Devuelve solo los campos necesarios para los marcadores del mapa y respeta los permisos del usuario.
 
