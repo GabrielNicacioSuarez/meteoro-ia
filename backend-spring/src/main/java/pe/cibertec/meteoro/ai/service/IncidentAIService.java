@@ -10,8 +10,6 @@ import org.springframework.util.StringUtils;
 import tools.jackson.databind.ObjectMapper;
 
 import java.math.BigDecimal;
-import java.util.Arrays;
-import java.util.stream.Collectors;
 
 @Service
 public class IncidentAIService {
@@ -97,8 +95,8 @@ public class IncidentAIService {
         String cleaned = content.trim();
 
         if (cleaned.startsWith("```")) {
-            cleaned = cleaned.replaceFirst("^\\`\\`\\`(?:json)?\\s*", "");
-            cleaned = cleaned.replaceFirst("\\s*\\`\\`\\`$", "");
+            cleaned = cleaned.replaceFirst("^```(?:json)?\\s*", "");
+            cleaned = cleaned.replaceFirst("\\s*```$", "");
         }
 
         int firstBrace = cleaned.indexOf('{');
@@ -121,11 +119,6 @@ public class IncidentAIService {
             throw new IllegalStateException("La clasificación de IA contiene campos inválidos");
         }
 
-        // Defensive check: enum values must remain synchronized with the shared catalog.
-        if (!Arrays.asList(IncidentCategory.values()).contains(result.category())
-                || !Arrays.asList(IncidentPriority.values()).contains(result.priority())) {
-            throw new IllegalStateException("La clasificación contiene valores fuera del catálogo");
-        }
     }
 
     public String modelName() {
