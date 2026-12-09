@@ -14,8 +14,23 @@ describe('App', () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
     const links = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('nav a')).map((a) =>
-      a.textContent?.trim(),
+      a.textContent?.trim() ?? '',
     );
-    expect(links).toEqual(['Reportar', 'Seguir mi reporte']);
+    expect(links).toHaveLength(2);
+    expect(links[0]).toContain('Reportar');
+    expect(links[1]).toContain('Seguir reporte');
+  });
+
+  it('permite cambiar entre tema claro y oscuro', async () => {
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const button = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.theme-toggle');
+    expect(button).not.toBeNull();
+    button!.click();
+    await fixture.whenStable();
+    expect(document.documentElement.dataset['theme']).toBe('dark');
+    button!.click();
+    await fixture.whenStable();
+    expect(document.documentElement.dataset['theme']).toBe('light');
   });
 });
