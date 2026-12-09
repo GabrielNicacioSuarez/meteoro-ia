@@ -63,4 +63,51 @@ public class OllamaClient {
 
         return text;
     }
+
+    /**
+     * Calls Ollama's /api/embed endpoint and returns one vector per input text.
+     */
+    @SuppressWarnings("unchecked")
+    public List<double[]> embed(String model, List<String> inputs) {
+        Map<String, Object> request = Map.of(
+                "model", model,
+                "input", inputs
+        );
+
+        Map<String, Object> response = restClient.post()
+                .uri("/api/embed")
+                .contentType(MediaType.APPLICATION_JSON)
+                .accept(MediaType.APPLICATION_JSON)
+                .body(request)
+                .retrieve()
+                .body(Map.class);
+
+        if (response == null) {
+            throw new IllegalStateException("Ollama devolvió una respuesta vacía al generar embeddings");
+        }
+
+        Object embeddingsObject = response.get("embeddings");
+        if (!(embeddingsObject instanceof List<?> embeddings) || embeddings.size() != inputs.size()) {
+            throw new IllegalStateException("La respuesta de Ollama no contiene los embeddings esperados");
+        }
+
+        return embeddings.stream()
+                .map(OllamaClient::toVector)
+                .toList();
+    }
+
+    private static double[] toVector(Object value) {
+        if (!(value instanceof List<?> numbers) || numbers.isEmpty()) {
+            throw new IllegalStateException("Ollama devolvió un embedding vacío o con formato inválido");
+        }
+
+        double[] vector = new double[numbers.size()];
+        for (int i = 0; i < numbers.size(); i++) {
+            if (!(numbers.get(i) instanceof Number number)) {
+                throw new IllegalStateException("El embedding contiene un valor no numérico");
+            }
+            vector[i] = number.doubleValue();
+        }
+        return vector;
+    }
 }

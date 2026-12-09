@@ -7,6 +7,7 @@ import pe.cibertec.meteoro.report.dto.CreateIncidentRequest;
 import pe.cibertec.meteoro.report.dto.CreateIncidentResponse;
 import pe.cibertec.meteoro.report.dto.PublicReportTrackingResponse;
 import pe.cibertec.meteoro.report.repository.IncidentReportRepository;
+import pe.cibertec.meteoro.similarity.service.RelatedReportService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -22,18 +23,25 @@ public class IncidentReportService {
     private final IncidentReportRepository repository;
     private final TrackingCodeGenerator trackingCodeGenerator;
     private final IncidentAIService incidentAIService;
+    private final RelatedReportService relatedReportService;
 
     public IncidentReportService(
             IncidentReportRepository repository,
             TrackingCodeGenerator trackingCodeGenerator,
-            IncidentAIService incidentAIService
+            IncidentAIService incidentAIService,
+            RelatedReportService relatedReportService
     ) {
         this.repository = repository;
         this.trackingCodeGenerator = trackingCodeGenerator;
         this.incidentAIService = incidentAIService;
+        this.relatedReportService = relatedReportService;
     }
 
-    @Transactional
+    /**
+     * Sin @Transactional a propósito: cada save() confirma su propia transacción.
+     * Así el reporte queda guardado antes de llamar a Ollama, no se mantiene abierta
+     * una conexión a la base durante la inferencia y un fallo de IA no revierte el registro.
+     */
     public CreateIncidentResponse create(CreateIncidentRequest request) {
         IncidentReport report = new IncidentReport(
                 trackingCodeGenerator.generate(),
@@ -71,6 +79,8 @@ public class IncidentReportService {
             saved = repository.save(saved);
         }
 
+        Integer relatedReportsCount = indexAndCountRelated(saved);
+
         return new CreateIncidentResponse(
                 saved.getId(),
                 saved.getTrackingCode(),
@@ -79,8 +89,27 @@ public class IncidentReportService {
                 saved.getSuggestedPriority(),
                 saved.getAiSummary(),
                 saved.getAiConfidence(),
-                saved.getCreatedAt()
+                saved.getCreatedAt(),
+                relatedReportsCount
         );
+    }
+
+    /**
+     * Genera el embedding con BGE-M3 y cuenta posibles reportes relacionados.
+     * Devuelve null si el servicio de embeddings no está disponible; el reporte se conserva igual.
+     */
+    private Integer indexAndCountRelated(IncidentReport report) {
+        try {
+            double[] vector = relatedReportService.indexReport(report.getId(), report.getDescription());
+            return relatedReportService.findRelated(report.getId(), vector).size();
+        } catch (Exception exception) {
+            log.warn(
+                    "No se pudo generar el embedding del reporte {}. Se podrá generar luego con el backfill: {}",
+                    report.getId(),
+                    exception.getMessage()
+            );
+            return null;
+        }
     }
 
     @Transactional(readOnly = true)

@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - feature/base-arquitectura
+      - 'feature/**'
   pull_request:
     branches:
       - main

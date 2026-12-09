@@ -156,5 +156,21 @@ CREATE TABLE IF NOT EXISTS incident_status_history (
 CREATE INDEX IF NOT EXISTS idx_incident_status_history_report_id
     ON incident_status_history (report_id, changed_at DESC);
 
+-- Embeddings semánticos de cada reporte (ver database/migrations/002_report_embeddings.sql).
+CREATE TABLE IF NOT EXISTS incident_report_embeddings (
+    report_id UUID PRIMARY KEY REFERENCES incident_reports(id) ON DELETE CASCADE,
+    model_name VARCHAR(120) NOT NULL,
+    dimensions INTEGER NOT NULL,
+    embedding DOUBLE PRECISION[] NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+
+    CONSTRAINT chk_report_embedding_dimensions
+        CHECK (dimensions > 0 AND cardinality(embedding) = dimensions)
+);
+
+CREATE INDEX IF NOT EXISTS idx_incident_report_embeddings_model
+    ON incident_report_embeddings (model_name);
+
 -- No guardar imágenes binarias en estas tablas: almacenar archivos fuera de Git.
 -- La aplicación conserva en storage_key la referencia al archivo guardado.

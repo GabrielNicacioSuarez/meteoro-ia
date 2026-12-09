@@ -16,6 +16,7 @@ public record CreateIncidentResponse(
         IncidentPriority suggestedPriority,
         String aiSummary,
         BigDecimal aiConfidence,
-        OffsetDateTime createdAt
+        OffsetDateTime createdAt,
+        Integer relatedReportsCount
 ) {
 }
