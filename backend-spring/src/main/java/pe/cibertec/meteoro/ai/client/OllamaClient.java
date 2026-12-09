@@ -14,10 +14,13 @@ public class OllamaClient {
     private final RestClient restClient;
 
     public OllamaClient(
-            RestClient.Builder builder,
             @Value("${app.ollama.base-url:http://localhost:11434}") String baseUrl
     ) {
-        this.restClient = builder.baseUrl(baseUrl).build();
+        // Build the client directly so the application does not depend on
+        // an auto-configured RestClient.Builder bean.
+        this.restClient = RestClient.builder()
+                .baseUrl(baseUrl)
+                .build();
     }
 
     /**
