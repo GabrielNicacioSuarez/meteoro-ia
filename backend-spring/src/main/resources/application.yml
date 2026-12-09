@@ -26,3 +26,8 @@ spring:
 logging:
   level:
     pe.cibertec.meteoro: INFO
+
+app:
+  ollama:
+    base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+    chat-model: ${OLLAMA_CHAT_MODEL:qwen3:4b}
