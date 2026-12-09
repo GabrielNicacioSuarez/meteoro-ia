@@ -1,0 +1,118 @@
+@if (result(); as r) {
+  <section class="page" aria-labelledby="done-title">
+    <h1 id="done-title">Reporte enviado</h1>
+    <p class="lead">Guarda este código. Con él puedes ver cómo avanza tu reporte desde cualquier celular.</p>
+
+    <app-tracking-ticket [code]="r.trackingCode" />
+
+    <dl class="summary">
+      <div>
+        <dt>Tipo de incidencia sugerido</dt>
+        <dd>{{ categoryLabel(r.suggestedCategory) }}</dd>
+      </div>
+      @if (r.suggestedPriority) {
+        <div>
+          <dt>Prioridad sugerida para la revisión</dt>
+          <dd>{{ priorityLabels[r.suggestedPriority] }}</dd>
+        </div>
+      }
+      @if (r.aiSummary) {
+        <div>
+          <dt>Resumen</dt>
+          <dd>{{ r.aiSummary }}</dd>
+        </div>
+      }
+    </dl>
+
+    @if (r.relatedReportsCount) {
+      <p class="related-note">
+        @if (r.relatedReportsCount === 1) {
+          Otra persona reportó algo parecido cerca de este lugar.
+        } @else {
+          {{ r.relatedReportsCount }} reportes parecidos se registraron cerca de este lugar.
+        }
+        Tu reporte ayuda a confirmar la incidencia.
+      </p>
+    }
+
+    <p class="fine-print">
+      El tipo y la prioridad los sugiere un sistema automático. Un responsable los revisará.
+    </p>
+
+    <div class="actions">
+      <a class="btn-primary" [routerLink]="['/seguimiento', r.trackingCode]">Ver el estado de mi reporte</a>
+      <button type="button" class="btn-secondary" (click)="startNewReport()">Hacer otro reporte</button>
+    </div>
+  </section>
+} @else {
+  <section class="page" aria-labelledby="report-title">
+    <h1 id="report-title">Reportar una incidencia por lluvias</h1>
+    <p class="lead">Inundaciones, huaicos, desagües desbordados, calles bloqueadas o daños en viviendas.</p>
+
+    <aside class="emergency" role="note">
+      <strong>¿Hay personas en peligro ahora?</strong>
+      Llama primero a los Bomberos (<a href="tel:116">116</a>) o a la Policía (<a href="tel:105">105</a>).
+      Este formulario no reemplaza una llamada de emergencia.
+    </aside>
+
+    @if (restoredDraft()) {
+      <p class="draft-note">Recuperamos el borrador que dejaste sin enviar.</p>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <fieldset>
+        <legend><span class="step" aria-hidden="true">1</span> ¿Qué está pasando?</legend>
+        <label for="description">Describe lo que ves</label>
+        <textarea
+          id="description"
+          formControlName="description"
+          rows="5"
+          [attr.maxlength]="maxDescription"
+          placeholder="Ejemplo: El agua de la lluvia llega a la vereda y está entrando a las casas de la cuadra."
+          [attr.aria-invalid]="showError('description')"
+          aria-describedby="description-help description-error"
+        ></textarea>
+        <p id="description-help" class="help">
+          Cuenta qué pasa, desde cuándo y si afecta casas, calles o servicios.
+          {{ form.controls.description.value.length }}/{{ maxDescription }}
+        </p>
+        @if (showError('description')) {
+          <p id="description-error" class="field-error" role="alert">
+            Escribe al menos 10 caracteres describiendo la incidencia.
+          </p>
+        }
+
+        <label for="occurredAt">¿Cuándo empezó? <span class="optional">(opcional)</span></label>
+        <input id="occurredAt" type="datetime-local" formControlName="occurredAt" />
+      </fieldset>
+
+      <fieldset>
+        <legend><span class="step" aria-hidden="true">2</span> ¿Dónde ocurre?</legend>
+        <app-location-picker [value]="location()" (valueChange)="onLocationChange($event)" />
+        @if (submitted() && !location()) {
+          <p class="field-error" role="alert">Marca la ubicación en el mapa o usa tu ubicación actual.</p>
+        }
+
+        <label for="addressReference">Referencia <span class="optional">(opcional)</span></label>
+        <input
+          id="addressReference"
+          type="text"
+          formControlName="addressReference"
+          maxlength="500"
+          placeholder="Ejemplo: Frente al mercado, cuadra 5 de la avenida"
+        />
+      </fieldset>
+
+      @if (errorMessage()) {
+        <p class="form-error" role="alert">{{ errorMessage() }}</p>
+      }
+
+      <button type="submit" class="btn-primary btn-block" [disabled]="submitting()">
+        {{ submitting() ? 'Enviando reporte…' : 'Enviar reporte' }}
+      </button>
+      @if (submitting()) {
+        <p class="help center" aria-live="polite">Puede tardar unos segundos mientras se clasifica.</p>
+      }
+    </form>
+  </section>
+}

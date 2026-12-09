@@ -54,7 +54,8 @@ Backend funcional en local:
 - [x] `GET /api/v1/public/reports/{trackingCode}`: consulta pública del estado.
 - [x] Clasificación con Qwen (`qwen3:4b`) vía Ollama: categoría, prioridad, resumen y confianza.
 - [x] Embeddings con BGE-M3 (`bge-m3`) vía Ollama y sugerencia de reportes relacionados por texto, distancia y tiempo.
-- [ ] Frontend Angular responsive con mapa.
+- [x] Frontend Angular responsive: reporte con mapa (Leaflet) y seguimiento por código. Ver [frontend-angular/README.md](frontend-angular/README.md).
+- [ ] Panel administrativo y evidencia fotográfica.
 - [ ] Autenticación para los endpoints `/admin`.
 
 ## Ejecución local del backend

@@ -1,0 +1,14 @@
+<a class="skip-link" href="#main">Ir al contenido</a>
+<header class="topbar">
+  <a routerLink="/" class="brand">Meteoro IA</a>
+  <nav aria-label="Principal">
+    <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Reportar</a>
+    <a routerLink="/seguimiento" routerLinkActive="active">Seguir mi reporte</a>
+  </nav>
+</header>
+<main id="main">
+  <router-outlet />
+</main>
+<footer class="footer">
+  <p>Proyecto ciudadano para la temporada de lluvias en Trujillo y La Libertad.</p>
+</footer>

@@ -1,0 +1,90 @@
+import { DatePipe } from '@angular/common';
+import { Component, computed, effect, inject, input, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
+import { STATUS_FLOW, STATUS_LABELS, categoryLabel } from '../../core/labels';
+import { ReportApiService } from '../../core/report-api.service';
+import { PublicReportTrackingResponse, ReportStatus } from '../../core/report.models';
+import { isValidTrackingCode, normalizeTrackingCode } from '../../core/tracking-code';
+import { TrackingTicket } from '../../shared/tracking-ticket';
+
+type StepState = 'done' | 'current' | 'pending';
+
+@Component({
+  selector: 'app-tracking-page',
+  imports: [FormsModule, DatePipe, TrackingTicket],
+  templateUrl: './tracking-page.html',
+})
+export class TrackingPage {
+  private readonly api = inject(ReportApiService);
+  private readonly router = inject(Router);
+
+  /** Viene de la ruta /seguimiento/:code. */
+  readonly code = input<string>();
+
+  protected readonly categoryLabel = categoryLabel;
+  protected readonly statusLabels = STATUS_LABELS;
+  protected codeInput = '';
+  protected readonly loading = signal(false);
+  protected readonly errorMessage = signal<string | null>(null);
+  protected readonly report = signal<PublicReportTrackingResponse | null>(null);
+
+  protected readonly steps = computed(() => {
+    const current = this.report()?.status;
+    if (!current || current === 'REJECTED') {
+      return [];
+    }
+    const currentIndex = STATUS_FLOW.indexOf(current);
+    return STATUS_FLOW.map((status, index) => ({
+      status,
+      state: (index < currentIndex ? 'done' : index === currentIndex ? 'current' : 'pending') as StepState,
+    }));
+  });
+
+  constructor() {
+    effect(() => {
+      const fromRoute = this.code();
+      if (fromRoute) {
+        this.codeInput = fromRoute;
+        this.lookup(fromRoute);
+      }
+    });
+  }
+
+  protected search(): void {
+    const normalized = normalizeTrackingCode(this.codeInput);
+    if (!isValidTrackingCode(normalized)) {
+      this.report.set(null);
+      this.errorMessage.set(
+        'El código tiene 12 letras y números, sin la letra I, la O, el 0 ni el 1. Revisa e intenta de nuevo.',
+      );
+      return;
+    }
+    this.router.navigate(['/seguimiento', normalized]);
+  }
+
+  protected isRejected(status: ReportStatus): boolean {
+    return status === 'REJECTED';
+  }
+
+  private lookup(raw: string): void {
+    const normalized = normalizeTrackingCode(raw);
+    this.errorMessage.set(null);
+    this.report.set(null);
+    if (!isValidTrackingCode(normalized)) {
+      this.errorMessage.set('Ese código no tiene el formato correcto. Debe tener 12 letras y números.');
+      return;
+    }
+    this.loading.set(true);
+    this.api.getTracking(normalized).subscribe({
+      next: (response) => {
+        this.loading.set(false);
+        this.report.set(response);
+      },
+      error: (message: string) => {
+        this.loading.set(false);
+        this.errorMessage.set(message);
+      },
+    });
+  }
+}

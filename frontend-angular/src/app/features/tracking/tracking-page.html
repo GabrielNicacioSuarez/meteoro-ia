@@ -1,0 +1,65 @@
+<section class="page" aria-labelledby="tracking-title">
+  <h1 id="tracking-title">Seguir mi reporte</h1>
+  <p class="lead">Escribe el código de 12 caracteres que recibiste al enviar tu reporte.</p>
+
+  <form class="search" (ngSubmit)="search()" role="search">
+    <label for="code" class="sr-only">Código de seguimiento</label>
+    <input
+      id="code"
+      name="code"
+      [(ngModel)]="codeInput"
+      autocomplete="off"
+      autocapitalize="characters"
+      spellcheck="false"
+      maxlength="20"
+      placeholder="Ejemplo: 54LH 3MJB GD6S"
+    />
+    <button type="submit" class="btn-primary" [disabled]="loading()">
+      {{ loading() ? 'Buscando…' : 'Buscar' }}
+    </button>
+  </form>
+
+  @if (errorMessage()) {
+    <p class="form-error" role="alert">{{ errorMessage() }}</p>
+  }
+
+  @if (report(); as r) {
+    <app-tracking-ticket [code]="r.trackingCode" />
+
+    <dl class="summary">
+      <div>
+        <dt>Tipo de incidencia</dt>
+        <dd>{{ categoryLabel(r.category) }}</dd>
+      </div>
+      <div>
+        <dt>Reportado</dt>
+        <dd>{{ r.createdAt | date: "d 'de' MMMM, h:mm a" }}</dd>
+      </div>
+      <div>
+        <dt>Última actualización</dt>
+        <dd>{{ r.lastUpdatedAt | date: "d 'de' MMMM, h:mm a" }}</dd>
+      </div>
+    </dl>
+
+    @if (isRejected(r.status)) {
+      <p class="form-error">
+        <strong>{{ statusLabels.REJECTED.title }}.</strong> {{ statusLabels.REJECTED.detail }}
+      </p>
+    } @else {
+      <h2 class="timeline-title">Avance del reporte</h2>
+      <ol class="timeline">
+        @for (step of steps(); track step.status) {
+          <li [class]="step.state" [attr.aria-current]="step.state === 'current' ? 'step' : null">
+            <span class="dot" aria-hidden="true"></span>
+            <div>
+              <p class="timeline-step">{{ statusLabels[step.status].title }}</p>
+              @if (step.state !== 'pending') {
+                <p class="help">{{ statusLabels[step.status].detail }}</p>
+              }
+            </div>
+          </li>
+        }
+      </ol>
+    }
+  }
+</section>
