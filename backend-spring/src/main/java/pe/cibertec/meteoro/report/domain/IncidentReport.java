@@ -196,4 +196,19 @@ public class IncidentReport {
     public IncidentCategory getDisplayCategory() {
         return confirmedCategory != null ? confirmedCategory : suggestedCategory;
     }
+
+    public void applyAiClassification(
+            IncidentCategory category,
+            IncidentPriority priority,
+            String summary,
+            BigDecimal confidence,
+            String model
+    ) {
+        this.suggestedCategory = category;
+        this.suggestedPriority = priority;
+        this.aiSummary = summary;
+        this.aiConfidence = confidence;
+        this.aiModel = model;
+        this.status = ReportStatus.AI_ANALYZED;
+    }
 }
