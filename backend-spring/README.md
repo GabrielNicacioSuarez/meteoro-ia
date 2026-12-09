@@ -1,6 +1,6 @@
 # Backend — Meteoro IA
 
-API REST de reportes ciudadanos construida con Java 25 y Spring Boot 3.5.16.
+API REST de reportes ciudadanos construida con Java 25 y Spring Boot 4.2.0.
 
 ## Requisitos
 
@@ -8,8 +8,6 @@ API REST de reportes ciudadanos construida con Java 25 y Spring Boot 3.5.16.
 - Apache Maven 3.6.3 o superior.
 - PostgreSQL con la extensión PostGIS disponible.
 - Base de datos local llamada `meteoro_ia` (o ajustar `DB_URL`).
-
-Spring Boot 3.5.16 es compatible con Java 25. Consulta los requisitos oficiales de Spring Boot antes de cambiar la versión.
 
 ## Preparar la base de datos
 
