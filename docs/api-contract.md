@@ -52,12 +52,16 @@ Response — `201 Created`:
 {
   "reportId": "uuid",
   "trackingCode": "codigo-no-secuencial",
-  "status": "RECEIVED",
+  "status": "AI_ANALYZED",
+  "suggestedCategory": "FLOODING",
+  "suggestedPriority": "MEDIUM",
+  "aiSummary": "Posible acumulación de agua por lluvias.",
+  "aiConfidence": 0.86,
   "createdAt": "2026-12-09T18:00:00Z"
 }
 ```
 
-El código de seguimiento debe ser difícil de adivinar. La consulta pública asociada solo devuelve información no sensible.
+El código de seguimiento debe ser difícil de adivinar. Si el análisis de IA no está disponible o falla su validación, el reporte se conserva en estado `RECEIVED` y los campos de clasificación quedan en `null`. La llamada a IA es síncrona en esta primera versión. La consulta pública asociada solo devuelve información no sensible.
 
 ## 2. Adjuntar evidencia
 
