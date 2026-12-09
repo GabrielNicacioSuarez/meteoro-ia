@@ -40,6 +40,24 @@ mvn spring-boot:run
 
 La API iniciará en `http://localhost:8080`.
 
+## Configurar Ollama
+
+El backend se conecta al servicio local de Ollama mediante estas variables opcionales:
+
+- `OLLAMA_BASE_URL`: por defecto `http://localhost:11434`.
+- `OLLAMA_CHAT_MODEL`: por defecto `qwen3:4b`.
+
+Antes de ejecutar el backend, inicia Ollama y verifica que el modelo exista:
+
+```powershell
+ollama list
+Invoke-RestMethod http://localhost:11434/api/tags
+```
+
+Al registrar un reporte, el backend guarda primero la incidencia y después solicita una clasificación a Qwen. Si Ollama no está disponible o la respuesta no puede validarse, el reporte se conserva en estado `RECEIVED` y el error queda registrado en el log. Si el análisis es válido, se guardan categoría, prioridad orientativa, resumen, confianza reportada por el modelo y nombre del modelo; el estado pasa a `AI_ANALYZED`.
+
+La llamada a IA es síncrona en esta primera versión, por lo que el POST puede tardar mientras Qwen genera la respuesta. Se evaluará pasarla a segundo plano después de validar el prototipo.
+
 ## Endpoints implementados
 
 ### Registrar reporte
