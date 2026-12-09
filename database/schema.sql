@@ -87,11 +87,16 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
-DROP TRIGGER IF EXISTS trg_set_incident_report_location ON incident_reports;
+DROP TRIGGER IF EXISTS trg_set_incident_report_location_insert ON incident_reports;
+DROP TRIGGER IF EXISTS trg_set_incident_report_location_update ON incident_reports;
 
-CREATE TRIGGER trg_set_incident_report_location
-BEFORE INSERT OR UPDATE OF latitude, longitude
-ON incident_reports
+CREATE TRIGGER trg_set_incident_report_location_insert
+BEFORE INSERT ON incident_reports
+FOR EACH ROW
+EXECUTE FUNCTION set_incident_report_location();
+
+CREATE TRIGGER trg_set_incident_report_location_update
+BEFORE UPDATE OF latitude, longitude ON incident_reports
 FOR EACH ROW
 EXECUTE FUNCTION set_incident_report_location();
 
