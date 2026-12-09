@@ -2,8 +2,6 @@ package pe.cibertec.meteoro.ai.service;
 
 import pe.cibertec.meteoro.ai.client.OllamaClient;
 import pe.cibertec.meteoro.ai.dto.IncidentAIClassification;
-import pe.cibertec.meteoro.report.domain.IncidentCategory;
-import pe.cibertec.meteoro.report.domain.IncidentPriority;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
