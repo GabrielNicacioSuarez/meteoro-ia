@@ -44,6 +44,7 @@ meteoro-ia/
 - [Contrato inicial de API](docs/api-contract.md)
 - [Borrador del pitch de una página](docs/pitch-propuesta.md)
 - [Esquema inicial de base de datos](database/schema.sql)
+- [Pruebas de reportes relacionados](docs/pruebas-reportes-similares.md)
 
 ## Estado del proyecto
 
