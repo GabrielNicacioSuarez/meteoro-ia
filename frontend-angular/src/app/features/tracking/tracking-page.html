@@ -1,65 +1,119 @@
-<section class="page" aria-labelledby="tracking-title">
-  <h1 id="tracking-title">Seguir mi reporte</h1>
-  <p class="lead">Escribe el código de 12 caracteres que recibiste al enviar tu reporte.</p>
+<section class="page tracking-page" aria-labelledby="tracking-title">
+  <div class="tracking-hero">
+    <p class="eyebrow"><span class="live-dot" aria-hidden="true"></span> Consulta ciudadana</p>
+    <h1 id="tracking-title">Cada reporte<br /><span>cuenta.</span></h1>
+    <p class="lead">Consulta el estado de tu incidencia y conoce en qué etapa se encuentra su atención.</p>
+  </div>
 
-  <form class="search" (ngSubmit)="search()" role="search">
-    <label for="code" class="sr-only">Código de seguimiento</label>
-    <input
-      id="code"
-      name="code"
-      [(ngModel)]="codeInput"
-      autocomplete="off"
-      autocapitalize="characters"
-      spellcheck="false"
-      maxlength="20"
-      placeholder="Ejemplo: 54LH 3MJB GD6S"
-    />
-    <button type="submit" class="btn-primary" [disabled]="loading()">
-      {{ loading() ? 'Buscando…' : 'Buscar' }}
-    </button>
-  </form>
+  <section class="tracking-search-card" aria-label="Buscar reporte">
+    <div class="search-card-heading">
+      <span class="search-symbol" aria-hidden="true">⌕</span>
+      <div>
+        <h2>Busca tu reporte</h2>
+        <p>Ingresa el código de 12 caracteres que recibiste al registrarlo.</p>
+      </div>
+    </div>
+    <form class="search" (ngSubmit)="search()" role="search">
+      <label for="code" class="sr-only">Código de seguimiento</label>
+      <input
+        id="code"
+        name="code"
+        [(ngModel)]="codeInput"
+        autocomplete="off"
+        autocapitalize="characters"
+        spellcheck="false"
+        maxlength="20"
+        placeholder="Ej. 54LH 3MJB GD6S"
+      />
+      <button type="submit" class="btn-primary" [disabled]="loading()">
+        {{ loading() ? 'Buscando…' : 'Consultar' }} <span aria-hidden="true">→</span>
+      </button>
+    </form>
+    <p class="search-hint"><span aria-hidden="true">ⓘ</span> Puedes escribir el código con o sin espacios o guiones.</p>
+  </section>
 
   @if (errorMessage()) {
-    <p class="form-error" role="alert">{{ errorMessage() }}</p>
+    <div class="form-error tracking-error" role="alert">
+      <strong>No pudimos encontrar tu reporte</strong>
+      <p>{{ errorMessage() }}</p>
+    </div>
   }
 
   @if (report(); as r) {
-    <app-tracking-ticket [code]="r.trackingCode" />
+    <div class="tracking-result">
+      <div class="result-topline">
+        <div>
+          <p class="eyebrow">Resultado de búsqueda</p>
+          <h2>Estado de tu incidencia</h2>
+        </div>
+        <span class="status-chip" [class]="'status-chip status-' + r.status.toLowerCase()">{{ statusLabels[r.status].title }}</span>
+      </div>
+      <app-tracking-ticket [code]="r.trackingCode" />
 
-    <dl class="summary">
-      <div>
-        <dt>Tipo de incidencia</dt>
-        <dd>{{ categoryLabel(r.category) }}</dd>
-      </div>
-      <div>
-        <dt>Reportado</dt>
-        <dd>{{ r.createdAt | date: "d 'de' MMMM, h:mm a" }}</dd>
-      </div>
-      <div>
-        <dt>Última actualización</dt>
-        <dd>{{ r.lastUpdatedAt | date: "d 'de' MMMM, h:mm a" }}</dd>
-      </div>
-    </dl>
+      <section class="result-card" aria-labelledby="report-detail-title">
+        <div class="section-heading">
+          <span class="section-icon" aria-hidden="true">⌖</span>
+          <div>
+            <p class="eyebrow">Detalle</p>
+            <h2 id="report-detail-title">Información del reporte</h2>
+          </div>
+        </div>
+        <dl class="summary summary-grid">
+          <div>
+            <dt>Tipo de incidencia</dt>
+            <dd>{{ categoryLabel(r.category) }}</dd>
+          </div>
+          <div>
+            <dt>Fecha de registro</dt>
+            <dd>{{ r.createdAt | date: "d 'de' MMMM 'de' y, h:mm a" }}</dd>
+          </div>
+          <div>
+            <dt>Última actualización</dt>
+            <dd>{{ r.lastUpdatedAt | date: "d 'de' MMMM 'de' y, h:mm a" }}</dd>
+          </div>
+        </dl>
+      </section>
 
-    @if (isRejected(r.status)) {
-      <p class="form-error">
-        <strong>{{ statusLabels.REJECTED.title }}.</strong> {{ statusLabels.REJECTED.detail }}
-      </p>
-    } @else {
-      <h2 class="timeline-title">Avance del reporte</h2>
-      <ol class="timeline">
-        @for (step of steps(); track step.status) {
-          <li [class]="step.state" [attr.aria-current]="step.state === 'current' ? 'step' : null">
-            <span class="dot" aria-hidden="true"></span>
+      @if (isRejected(r.status)) {
+        <div class="form-error tracking-error">
+          <strong>{{ statusLabels.REJECTED.title }}.</strong>
+          <p>{{ statusLabels.REJECTED.detail }}</p>
+        </div>
+      } @else {
+        <section class="result-card progress-card" aria-labelledby="progress-title">
+          <div class="section-heading">
+            <span class="section-icon" aria-hidden="true">↗</span>
             <div>
-              <p class="timeline-step">{{ statusLabels[step.status].title }}</p>
-              @if (step.state !== 'pending') {
-                <p class="help">{{ statusLabels[step.status].detail }}</p>
-              }
+              <p class="eyebrow">Seguimiento</p>
+              <h2 id="progress-title">Avance del reporte</h2>
+              <p class="section-subtitle">Estas son las etapas del proceso de atención.</p>
             </div>
-          </li>
-        }
-      </ol>
-    }
+          </div>
+          <ol class="timeline">
+            @for (step of steps(); track step.status) {
+              <li [class]="step.state" [attr.aria-current]="step.state === 'current' ? 'step' : null">
+                <span class="dot" aria-hidden="true"></span>
+                <div>
+                  <p class="timeline-step">{{ statusLabels[step.status].title }}</p>
+                  @if (step.state !== 'pending') {
+                    <p class="help">{{ statusLabels[step.status].detail }}</p>
+                  }
+                </div>
+                @if (step.state === 'current') {
+                  <span class="current-tag">Estado actual</span>
+                }
+              </li>
+            }
+          </ol>
+        </section>
+      }
+    </div>
+  }
+  @else if (!errorMessage()) {
+    <div class="tracking-empty">
+      <div class="empty-illustration" aria-hidden="true">⌕</div>
+      <h2>Tu reporte, siempre a la mano</h2>
+      <p>Cuando ingreses tu código, aquí podrás revisar el estado y las actualizaciones de tu incidencia.</p>
+    </div>
   }
 </section>
