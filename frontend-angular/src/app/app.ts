@@ -1,5 +1,6 @@
 import { Component, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { FIRE_DEPARTMENT, POLICE } from './core/emergency';
 import { Icon } from './shared/icon';
 
 type Theme = 'light' | 'dark';
@@ -12,6 +13,8 @@ type Theme = 'light' | 'dark';
 export class App {
   protected readonly theme = signal<Theme>(this.readTheme());
   protected readonly year = new Date().getFullYear();
+  protected readonly fire = FIRE_DEPARTMENT;
+  protected readonly police = POLICE;
 
   constructor() {
     this.applyTheme(this.theme());

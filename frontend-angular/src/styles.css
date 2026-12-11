@@ -156,6 +156,11 @@ button:disabled { cursor: progress; opacity: 0.6; }
 .emergency p { margin: 0; font-size: 0.95rem; }
 .emergency strong { margin-right: 6px; }
 .emergency a { color: var(--alert); font-weight: 800; }
+.emergency-number { padding: 1px 6px; border-radius: 6px; background: color-mix(in srgb, var(--alert) 14%, transparent); text-decoration: none; }
+.emergency-number:hover { background: color-mix(in srgb, var(--alert) 26%, transparent); text-decoration: underline; }
+.call-link { display: inline-grid; place-items: center; width: 26px; height: 26px; margin: 0 2px 0 4px; border-radius: 50%; background: var(--alert); color: #fff !important; vertical-align: -6px; font-size: 0.8rem; }
+.call-link:hover { filter: brightness(1.1); }
+.emergency-hint { display: block; margin-top: 4px; color: var(--ink-soft); font-size: 0.84rem; }
 .emergency-icon { width: 34px; height: 34px; display: grid; place-items: center; flex: none; border-radius: 50%; background: var(--alert); color: #fff; }
 .draft-note { display: flex; align-items: center; gap: 8px; margin: 0 0 20px; padding: 11px 16px; border: 1px solid color-mix(in srgb, var(--river) 25%, var(--line)); border-radius: 10px; background: var(--surface-alt); color: var(--river); font-size: 0.9rem; font-weight: 600; }
 

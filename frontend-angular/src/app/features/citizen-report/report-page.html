@@ -89,7 +89,14 @@
       <span class="emergency-icon" aria-hidden="true"><app-icon name="alert" /></span>
       <p>
         <strong>¿Hay personas en peligro inmediato?</strong>
-        Llama primero a Bomberos <a href="tel:116">116</a> o a la Policía <a href="tel:105">105</a>. Este formulario no reemplaza una llamada de emergencia.
+        Llama primero a {{ fire.name }}
+        <a class="emergency-number" [href]="fire.url" target="_blank" rel="noopener noreferrer" [attr.aria-label]="'Página oficial de ' + fire.name + ', número ' + fire.number">{{ fire.number }}</a>
+        <a class="call-link" [href]="'tel:' + fire.number" [attr.aria-label]="'Llamar al ' + fire.number"><app-icon name="phone" /></a>
+        o a la {{ police.name }}
+        <a class="emergency-number" [href]="police.url" target="_blank" rel="noopener noreferrer" [attr.aria-label]="'Página oficial de la ' + police.name + ', número ' + police.number">{{ police.number }}</a>
+        <a class="call-link" [href]="'tel:' + police.number" [attr.aria-label]="'Llamar al ' + police.number"><app-icon name="phone" /></a>.
+        Este formulario no reemplaza una llamada de emergencia.
+        <span class="emergency-hint">Si el {{ fire.number }} no responde, la página de Bomberos publica otros números de contacto.</span>
       </p>
     </aside>
 

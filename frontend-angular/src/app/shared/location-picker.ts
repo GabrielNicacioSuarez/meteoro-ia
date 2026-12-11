@@ -32,6 +32,9 @@ const TRUJILLO: L.LatLngTuple = [-8.1116, -79.0287];
     @if (geoError()) {
       <p class="field-error" role="alert">{{ geoError() }}</p>
     }
+    @if (accuracyNote()) {
+      <p class="help" role="status">{{ accuracyNote() }}</p>
+    }
     <div
       #mapEl
       class="map"
@@ -55,6 +58,8 @@ export class LocationPicker implements OnDestroy {
 
   protected readonly locating = signal(false);
   protected readonly geoError = signal<string | null>(null);
+  protected readonly accuracyNote = signal<string | null>(null);
+  private locateAttempt = 0;
 
   private readonly mapEl = viewChild.required<ElementRef<HTMLDivElement>>('mapEl');
   private map?: L.Map;
@@ -78,23 +83,72 @@ export class LocationPicker implements OnDestroy {
     }
     this.locating.set(true);
     this.geoError.set(null);
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        this.locating.set(false);
-        const point = { latitude: position.coords.latitude, longitude: position.coords.longitude };
-        this.value.set(point);
-        this.map?.setView([point.latitude, point.longitude], 17);
-      },
-      (error) => {
+    this.accuracyNote.set(null);
+
+    const attempt = ++this.locateAttempt;
+    const isCurrent = () => attempt === this.locateAttempt;
+
+    // Algunos navegadores nunca responden si se cierra el aviso de permiso sin elegir.
+    const watchdog = setTimeout(() => {
+      if (isCurrent() && this.locating()) {
         this.locating.set(false);
         this.geoError.set(
-          error.code === error.PERMISSION_DENIED
-            ? 'No diste permiso para usar tu ubicación. Marca el punto en el mapa.'
-            : 'No se pudo obtener tu ubicación. Marca el punto en el mapa.',
+          'El navegador no respondió. Busca el aviso de permiso junto a la barra de direcciones, permite la ubicación e intenta de nuevo, o marca el punto en el mapa.',
         );
+      }
+    }, 30000);
+
+    const succeed = (position: GeolocationPosition) => {
+      clearTimeout(watchdog);
+      if (!isCurrent()) return;
+      this.locating.set(false);
+      this.geoError.set(null);
+      const point = { latitude: position.coords.latitude, longitude: position.coords.longitude };
+      this.value.set(point);
+      const accuracy = position.coords.accuracy;
+      this.map?.setView([point.latitude, point.longitude], accuracy <= 100 ? 17 : accuracy <= 1000 ? 15 : 13);
+      this.accuracyNote.set(
+        accuracy > 200
+          ? `Tu ubicación es aproximada (±${Math.round(accuracy)} m). Arrastra el marcador hasta el punto exacto.`
+          : null,
+      );
+    };
+
+    const fail = (error: GeolocationPositionError) => {
+      clearTimeout(watchdog);
+      if (!isCurrent()) return;
+      console.warn('Geolocalización falló', error.code, error.message);
+      this.locating.set(false);
+      this.geoError.set(this.messageFor(error));
+    };
+
+    // Primero la ubicación por red (rápida y suficiente en computadoras); si falla, con GPS.
+    navigator.geolocation.getCurrentPosition(
+      succeed,
+      (error) => {
+        if (error.code === error.PERMISSION_DENIED || !isCurrent()) {
+          fail(error);
+          return;
+        }
+        navigator.geolocation.getCurrentPosition(succeed, fail, {
+          enableHighAccuracy: true,
+          timeout: 15000,
+          maximumAge: 0,
+        });
       },
-      { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 },
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 },
     );
+  }
+
+  private messageFor(error: GeolocationPositionError): string {
+    switch (error.code) {
+      case error.PERMISSION_DENIED:
+        return 'El navegador bloqueó tu ubicación. Haz clic en el candado junto a la dirección, permite «Ubicación» e intenta de nuevo. También puedes marcar el punto en el mapa.';
+      case error.POSITION_UNAVAILABLE:
+        return 'Tu equipo no pudo determinar dónde estás. En Windows revisa Configuración › Privacidad › Ubicación. Mientras tanto, marca el punto en el mapa.';
+      default:
+        return 'Tardó demasiado en obtener tu ubicación. Intenta de nuevo o marca el punto en el mapa.';
+    }
   }
 
   private initMap(): void {
