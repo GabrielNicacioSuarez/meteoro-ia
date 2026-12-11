@@ -1,35 +1,47 @@
 import {
+  ChangeDetectionStrategy,
   Component,
   ElementRef,
   OnDestroy,
   afterNextRender,
   effect,
+  input,
   model,
   signal,
   viewChild,
 } from '@angular/core';
 import * as L from 'leaflet';
 import { GeoPoint } from '../core/report.models';
+import { Icon } from './icon';
 
 /** Plaza de Armas de Trujillo: punto inicial del mapa. */
 const TRUJILLO: L.LatLngTuple = [-8.1116, -79.0287];
 
 @Component({
   selector: 'app-location-picker',
+  imports: [Icon],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="picker-actions">
-      <button type="button" class="btn-secondary" (click)="useMyLocation()" [disabled]="locating()">
-        {{ locating() ? 'Buscando tu ubicación…' : 'Usar mi ubicación actual' }}
+      <button type="button" class="btn-secondary btn-sm" (click)="useMyLocation()" [disabled]="locating()">
+        <app-icon name="locate" />
+        {{ locating() ? 'Buscando tu ubicación…' : 'Usar mi ubicación' }}
       </button>
-      <span class="picker-hint">o toca el mapa donde ocurre la incidencia</span>
+      <span class="picker-hint">o haz clic en el mapa donde ocurre la incidencia</span>
     </div>
     @if (geoError()) {
       <p class="field-error" role="alert">{{ geoError() }}</p>
     }
-    <div #mapEl class="map" role="application" aria-label="Mapa para marcar la ubicación del incidente"></div>
+    <div
+      #mapEl
+      class="map"
+      [class.invalid]="invalid()"
+      role="application"
+      aria-label="Mapa para marcar la ubicación del incidente. Haz clic o arrastra el marcador."
+    ></div>
     <p class="picker-coords" aria-live="polite">
       @if (value(); as point) {
-        Ubicación marcada: {{ point.latitude.toFixed(5) }}, {{ point.longitude.toFixed(5) }}
+        <app-icon name="pin" /> Ubicación marcada: {{ point.latitude.toFixed(5) }}, {{ point.longitude.toFixed(5) }}
       } @else {
         Aún no marcaste la ubicación.
       }
@@ -38,6 +50,9 @@ const TRUJILLO: L.LatLngTuple = [-8.1116, -79.0287];
 })
 export class LocationPicker implements OnDestroy {
   readonly value = model<GeoPoint | null>(null);
+  /** Resalta el mapa en rojo cuando el formulario se envió sin ubicación. */
+  readonly invalid = input(false);
+
   protected readonly locating = signal(false);
   protected readonly geoError = signal<string | null>(null);
 
@@ -84,7 +99,7 @@ export class LocationPicker implements OnDestroy {
 
   private initMap(): void {
     const start = this.value();
-    this.map = L.map(this.mapEl().nativeElement, { zoomControl: true }).setView(
+    this.map = L.map(this.mapEl().nativeElement, { zoomControl: true, scrollWheelZoom: false }).setView(
       start ? [start.latitude, start.longitude] : TRUJILLO,
       start ? 17 : 14,
     );
@@ -94,9 +109,13 @@ export class LocationPicker implements OnDestroy {
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
     }).addTo(this.map);
 
+    // En una página web la rueda del mouse debe seguir desplazando la página.
+    // Solo se acerca el mapa con la rueda después de hacer clic en él.
     this.map.on('click', (event: L.LeafletMouseEvent) => {
+      this.map?.scrollWheelZoom.enable();
       this.value.set({ latitude: event.latlng.lat, longitude: event.latlng.lng });
     });
+    this.map.on('mouseout blur', () => this.map?.scrollWheelZoom.disable());
 
     if (start) {
       this.placeMarker(start);

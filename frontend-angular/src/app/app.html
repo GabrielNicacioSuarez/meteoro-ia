@@ -1,7 +1,7 @@
 <a class="skip-link" href="#main">Ir al contenido</a>
 
 <header class="site-header">
-  <div class="header-inner">
+  <div class="shell header-inner">
     <a routerLink="/" class="brand" aria-label="Meteoro IA, inicio">
       <span class="brand-mark" aria-hidden="true">M</span>
       <span class="brand-copy">
@@ -12,11 +12,11 @@
 
     <nav class="main-nav" aria-label="Navegación principal">
       <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
-        <span class="nav-icon" aria-hidden="true">＋</span>
+        <app-icon name="plus" />
         Reportar
       </a>
       <a routerLink="/seguimiento" routerLinkActive="active">
-        <span class="nav-icon" aria-hidden="true">⌕</span>
+        <app-icon name="search" />
         Seguir reporte
       </a>
     </nav>
@@ -28,7 +28,7 @@
       [attr.aria-label]="theme() === 'light' ? 'Activar tema oscuro' : 'Activar tema claro'"
       [attr.title]="theme() === 'light' ? 'Activar tema oscuro' : 'Activar tema claro'"
     >
-      <span aria-hidden="true">{{ theme() === 'light' ? '☾' : '☀' }}</span>
+      <app-icon [name]="theme() === 'light' ? 'moon' : 'sun'" />
       <span class="theme-toggle-label">{{ theme() === 'light' ? 'Modo oscuro' : 'Modo claro' }}</span>
     </button>
   </div>
@@ -39,14 +39,38 @@
 </main>
 
 <footer class="site-footer">
-  <div class="footer-inner">
+  <div class="shell footer-inner">
     <div class="footer-brand">
       <span class="brand-mark brand-mark-small" aria-hidden="true">M</span>
       <div>
         <strong>Meteoro IA</strong>
-        <p>Información ciudadana para actuar a tiempo.</p>
+        <p>Información ciudadana para actuar a tiempo durante la temporada de lluvias en Trujillo.</p>
       </div>
     </div>
-    <p class="footer-note">Proyecto ciudadano para la temporada de lluvias · Trujillo, La Libertad.</p>
+
+    <nav class="footer-col" aria-label="Enlaces del sitio">
+      <h2>Sitio</h2>
+      <a routerLink="/">Reportar una incidencia</a>
+      <a routerLink="/seguimiento">Seguir mi reporte</a>
+    </nav>
+
+    <div class="footer-col">
+      <h2>En una emergencia</h2>
+      <a href="tel:116"><app-icon name="phone" /> Bomberos 116</a>
+      <a href="tel:105"><app-icon name="phone" /> Policía 105</a>
+    </div>
+
+    <div class="footer-col">
+      <h2>Información oficial</h2>
+      <a href="https://www.senamhi.gob.pe" target="_blank" rel="noopener noreferrer">
+        SENAMHI <app-icon name="external" />
+      </a>
+      <a href="https://www.indeci.gob.pe" target="_blank" rel="noopener noreferrer">
+        INDECI <app-icon name="external" />
+      </a>
+    </div>
+  </div>
+  <div class="shell footer-legal">
+    <p>© {{ year }} Meteoro IA · Proyecto del Hackathon Cibertec Trujillo. Las sugerencias de la IA no reemplazan la revisión de las autoridades.</p>
   </div>
 </footer>
