@@ -4,16 +4,25 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { RouterLink } from '@angular/router';
 import { CATEGORY_LABELS, PRIORITY_LABELS, categoryLabel } from '../../core/labels';
 import { clearDraft, loadDraft, saveDraft } from '../../core/draft-storage';
+import { rememberReport } from '../../core/recent-reports';
 import { ReportApiService } from '../../core/report-api.service';
 import { CreateIncidentResponse, GeoPoint } from '../../core/report.models';
+import { HeroMap } from '../../shared/hero-map';
+import { Icon } from '../../shared/icon';
 import { LocationPicker } from '../../shared/location-picker';
 import { TrackingTicket } from '../../shared/tracking-ticket';
 
 const MAX_DESCRIPTION = 4000;
 
+/** Formato que espera <input type="datetime-local">, en hora local: 2026-12-11T14:30 */
+function toLocalInput(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
 @Component({
   selector: 'app-report-page',
-  imports: [ReactiveFormsModule, RouterLink, LocationPicker, TrackingTicket],
+  imports: [ReactiveFormsModule, RouterLink, LocationPicker, TrackingTicket, Icon, HeroMap],
   templateUrl: './report-page.html',
 })
 export class ReportPage {
@@ -24,6 +33,8 @@ export class ReportPage {
   protected readonly categoryLabel = categoryLabel;
   protected readonly priorityLabels = PRIORITY_LABELS;
   protected readonly categoryLabels = CATEGORY_LABELS;
+  /** El incidente no puede haber empezado en el futuro. */
+  protected readonly maxOccurredAt = toLocalInput(new Date());
 
   protected readonly form = new FormGroup({
     description: new FormControl('', {
@@ -69,6 +80,7 @@ export class ReportPage {
     const point = this.location();
     if (this.form.invalid || !point) {
       this.form.markAllAsTouched();
+      this.focusFirstError(!point);
       return;
     }
 
@@ -85,6 +97,11 @@ export class ReportPage {
         next: (response) => {
           this.submitting.set(false);
           this.result.set(response);
+          rememberReport({
+            code: response.trackingCode,
+            createdAt: response.createdAt,
+            category: response.suggestedCategory,
+          });
           clearDraft();
           window.scrollTo({ top: 0 });
         },
@@ -93,6 +110,22 @@ export class ReportPage {
           this.errorMessage.set(message);
         },
       });
+  }
+
+  /** Desplaza la página hasta el formulario y deja el cursor en la descripción. */
+  protected goToForm(): void {
+    const reduceMotion =
+      typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    document.getElementById('formulario')?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+    document.getElementById('description')?.focus({ preventScroll: true });
+  }
+
+  protected setOccurredNow(): void {
+    this.form.controls.occurredAt.setValue(toLocalInput(new Date()));
+  }
+
+  protected relatedText(count: number): string {
+    return count === 1 ? 'Hay 1 reporte parecido cerca' : `Hay ${count} reportes parecidos cerca`;
   }
 
   protected startNewReport(): void {
@@ -107,6 +140,17 @@ export class ReportPage {
   protected showError(control: 'description' | 'addressReference'): boolean {
     const c = this.form.controls[control];
     return c.invalid && (c.touched || this.submitted());
+  }
+
+  /** Lleva el cursor al primer problema para que no haya que buscarlo en un formulario largo. */
+  private focusFirstError(missingLocation: boolean): void {
+    setTimeout(() => {
+      const target = missingLocation && !this.form.invalid
+        ? document.getElementById('location-field')
+        : document.querySelector<HTMLElement>('#formulario [aria-invalid="true"]');
+      target?.scrollIntoView({ block: 'center', behavior: 'auto' });
+      target?.focus({ preventScroll: true });
+    });
   }
 
   private persistDraft(): void {

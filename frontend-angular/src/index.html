@@ -6,10 +6,29 @@
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Reporta inundaciones, huaicos y otras incidencias por lluvias en Trujillo y sigue su atención con un código.">
-  <meta name="theme-color" content="#14212B">
+  <meta name="theme-color" content="#f4c542">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="es_PE">
+  <meta property="og:title" content="Meteoro IA · Reportes ciudadanos por lluvias">
+  <meta property="og:description" content="Reporta inundaciones, huaicos y otras incidencias por lluvias en Trujillo y sigue su atención con un código.">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="icon" type="image/x-icon" href="favicon.ico">
+  <script>
+    // Aplica el tema antes de que cargue Angular para evitar el parpadeo claro → oscuro.
+    (function () {
+      try {
+        var t = localStorage.getItem('meteoro.theme');
+        if (t !== 'light' && t !== 'dark') {
+          t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        document.documentElement.dataset.theme = t;
+        document.documentElement.style.colorScheme = t;
+      } catch (e) {}
+    })();
+  </script>
 </head>
 <body>
   <app-root></app-root>
+  <noscript>Meteoro IA necesita JavaScript para mostrar el mapa y enviar reportes. Si hay una emergencia, llama a Bomberos (116) o Policía (105).</noscript>
 </body>
 </html>

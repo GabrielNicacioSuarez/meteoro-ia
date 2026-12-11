@@ -1,18 +1,20 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { STATUS_FLOW, STATUS_LABELS, categoryLabel } from '../../core/labels';
+import { RecentReport, clearRecent, loadRecent } from '../../core/recent-reports';
 import { ReportApiService } from '../../core/report-api.service';
 import { PublicReportTrackingResponse, ReportStatus } from '../../core/report.models';
-import { isValidTrackingCode, normalizeTrackingCode } from '../../core/tracking-code';
+import { groupTrackingCode, isValidTrackingCode, normalizeTrackingCode } from '../../core/tracking-code';
+import { Icon } from '../../shared/icon';
 import { TrackingTicket } from '../../shared/tracking-ticket';
 
 type StepState = 'done' | 'current' | 'pending';
 
 @Component({
   selector: 'app-tracking-page',
-  imports: [FormsModule, DatePipe, TrackingTicket],
+  imports: [FormsModule, DatePipe, RouterLink, TrackingTicket, Icon],
   templateUrl: './tracking-page.html',
 })
 export class TrackingPage {
@@ -25,6 +27,8 @@ export class TrackingPage {
   protected readonly categoryLabel = categoryLabel;
   protected readonly statusLabels = STATUS_LABELS;
   protected codeInput = '';
+  protected readonly recent = signal<RecentReport[]>(loadRecent());
+  protected readonly groupCode = (code: string) => groupTrackingCode(code).join(' ');
   protected readonly loading = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly report = signal<PublicReportTrackingResponse | null>(null);
@@ -61,6 +65,11 @@ export class TrackingPage {
       return;
     }
     this.router.navigate(['/seguimiento', normalized]);
+  }
+
+  protected forgetRecent(): void {
+    clearRecent();
+    this.recent.set([]);
   }
 
   protected isRejected(status: ReportStatus): boolean {

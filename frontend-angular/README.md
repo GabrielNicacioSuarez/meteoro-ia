@@ -4,6 +4,8 @@ Portal ciudadano responsive de Meteoro IA (Angular 22 + Leaflet/OpenStreetMap).
 
 ## Implementado
 
+Diseño pensado primero para web de escritorio (formulario en dos columnas, seguimiento con línea de avance horizontal) y adaptado a tablet y celular. Incluye tema claro y oscuro (usa el del sistema la primera vez).
+
 - **Reportar** (`/`): descripción, fecha opcional, ubicación con GPS del celular o tocando el mapa (el pin se puede arrastrar) y referencia.
   - El borrador se guarda en el navegador: si se cae la señal no se pierde lo escrito.
   - Al enviar muestra el código de seguimiento en grupos de 4 (fácil de dictar), el tipo sugerido por la IA y cuántos reportes parecidos hay cerca.
@@ -55,3 +57,10 @@ src/app/
 
 - Adjuntar foto de evidencia.
 - Panel administrativo (listado, revisión, mapa de reportes y reportes relacionados).
+
+## Detalles de sitio web
+
+- Íconos SVG propios (se ven igual en Windows, Mac y Linux), favicon SVG y tema aplicado antes de cargar para evitar parpadeos.
+- La rueda del mouse sigue desplazando la página sobre el mapa; solo acerca el mapa después de hacer clic en él.
+- El código de seguimiento se puede copiar como código o como enlace directo.
+- Los reportes enviados desde un equipo se listan en la página de seguimiento. Se guardan solo en ese navegador y se pueden borrar.
