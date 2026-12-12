@@ -79,6 +79,24 @@ export interface AdminReportPage {
   countsByStatus: Record<ReportStatus, number>;
 }
 
+/** Ubicación y metadatos no descriptivos para marcadores protegidos del panel. */
+export interface AdminMapReport {
+  id: string;
+  trackingCode: string;
+  status: ReportStatus;
+  category: IncidentCategory | null;
+  priority: IncidentPriority | null;
+  latitude: number;
+  longitude: number;
+  createdAt: string;
+}
+
+export interface AdminMapReports {
+  items: AdminMapReport[];
+  total: number;
+  truncated: boolean;
+}
+
 export interface AdminHistoryEntry {
   previousStatus: ReportStatus | null;
   newStatus: ReportStatus;
