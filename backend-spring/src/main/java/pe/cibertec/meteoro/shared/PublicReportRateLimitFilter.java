@@ -33,7 +33,7 @@ public class PublicReportRateLimitFilter extends OncePerRequestFilter {
     private final long windowNanos;
     private final LongSupplier ticker;
     private final ConcurrentHashMap<String, ClientWindow> clients = new ConcurrentHashMap<>();
-    private volatile long lastCleanupNanos;
+    private volatile long lastCleanupNanos = Long.MIN_VALUE;
 
     public PublicReportRateLimitFilter(
             @Value("${app.public-report-rate-limit.max-requests:10}") int maxRequests,
@@ -91,7 +91,7 @@ public class PublicReportRateLimitFilter extends OncePerRequestFilter {
     }
 
     private void cleanupExpired(long now) {
-        if (now - lastCleanupNanos < windowNanos) {
+        if (lastCleanupNanos != Long.MIN_VALUE && now - lastCleanupNanos < windowNanos) {
             return;
         }
         lastCleanupNanos = now;
