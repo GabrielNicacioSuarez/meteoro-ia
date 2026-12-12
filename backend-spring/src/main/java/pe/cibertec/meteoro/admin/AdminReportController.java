@@ -5,6 +5,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import pe.cibertec.meteoro.admin.AdminDtos.*;
 import pe.cibertec.meteoro.report.domain.ReportStatus;
+import pe.cibertec.meteoro.report.domain.IncidentCategory;
 
 import java.util.UUID;
 
@@ -32,6 +33,15 @@ public class AdminReportController {
             @RequestParam(defaultValue = "20") int size
     ) {
         return service.list(status, page, size);
+    }
+
+    /** Ubicaciones exactas: endpoint exclusivo de administración protegido por AdminAuthFilter. */
+    @GetMapping("/reports/map")
+    public MapReports map(
+            @RequestParam(required = false) ReportStatus status,
+            @RequestParam(required = false) IncidentCategory category
+    ) {
+        return service.map(status, category);
     }
 
     @GetMapping("/reports/{id}")
