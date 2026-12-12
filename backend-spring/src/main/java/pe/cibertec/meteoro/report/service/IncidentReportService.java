@@ -1,6 +1,6 @@
 package pe.cibertec.meteoro.report.service;
 
-import pe.cibertec.meteoro.ai.service.IncidentAIAnalysisJob;
+import pe.cibertec.meteoro.ai.queue.AiJobQueue;
 import pe.cibertec.meteoro.report.domain.IncidentReport;
 import pe.cibertec.meteoro.report.dto.CreateIncidentRequest;
 import pe.cibertec.meteoro.report.dto.CreateIncidentResponse;
@@ -16,16 +16,16 @@ public class IncidentReportService {
 
     private final IncidentReportRepository repository;
     private final TrackingCodeGenerator trackingCodeGenerator;
-    private final IncidentAIAnalysisJob incidentAIAnalysisJob;
+    private final AiJobQueue aiJobQueue;
 
     public IncidentReportService(
             IncidentReportRepository repository,
             TrackingCodeGenerator trackingCodeGenerator,
-            IncidentAIAnalysisJob incidentAIAnalysisJob
+            AiJobQueue aiJobQueue
     ) {
         this.repository = repository;
         this.trackingCodeGenerator = trackingCodeGenerator;
-        this.incidentAIAnalysisJob = incidentAIAnalysisJob;
+        this.aiJobQueue = aiJobQueue;
     }
 
     /**
@@ -33,6 +33,7 @@ public class IncidentReportService {
      * el ciudadano recibe inmediatamente su código y puede consultar el estado.
      * La tarea asíncrona vuelve a cargar la entidad en su propio contexto de persistencia.
      */
+    @Transactional
     public CreateIncidentResponse create(CreateIncidentRequest request) {
         IncidentReport report = new IncidentReport(
                 trackingCodeGenerator.generate(),
@@ -45,9 +46,9 @@ public class IncidentReportService {
 
         IncidentReport saved = repository.save(report);
 
-        // El reporte ya está confirmado en la base de datos antes de iniciar la IA.
-        // El análisis y la generación de embeddings fallan de forma independiente.
-        incidentAIAnalysisJob.analyze(saved.getId());
+        // La fila de la cola se confirma junto con el reporte: no hay ventana
+        // en la que se guarde la incidencia pero se pierda el trabajo pendiente.
+        aiJobQueue.enqueue(saved.getId());
 
         return new CreateIncidentResponse(
                 saved.getId(),
