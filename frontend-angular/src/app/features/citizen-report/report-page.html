@@ -12,9 +12,6 @@
 
         <p class="lead">Guarda tu código. Lo necesitarás para consultar el avance de tu reporte.</p>
         <app-tracking-ticket [code]="r.trackingCode" />
-        @if (evidenceUploadSummary()) {
-          <p class="evidence-upload-summary" role="status">{{ evidenceUploadSummary() }}</p>
-        }
 
         <div class="result-actions">
           <a class="btn-primary" [routerLink]="['/seguimiento', r.trackingCode]">
@@ -187,38 +184,6 @@
         </fieldset>
       </div>
 
-      <fieldset class="evidence-fieldset">
-        <legend><span class="step">3</span><span>Adjunta fotografías <span class="optional">Opcional</span></span></legend>
-        <label for="evidence-files">Fotografías que ayuden a entender la incidencia</label>
-        <input
-          id="evidence-files"
-          class="evidence-input"
-          type="file"
-          accept="image/jpeg,image/png"
-          multiple
-          (change)="onEvidenceSelected($event)"
-          aria-describedby="evidence-help evidence-error"
-        />
-        <p id="evidence-help" class="help">Puedes seleccionar hasta 5 fotografías JPG o PNG, de máximo 5 MB cada una. Se almacenan junto al reporte y solo el equipo de revisión puede verlas.</p>
-        @if (evidenceError()) {
-          <p id="evidence-error" class="field-error" role="alert">{{ evidenceError() }}</p>
-        }
-        @if (selectedEvidence().length > 0) {
-          <div class="evidence-preview-grid">
-            @for (item of selectedEvidence(); track item.previewUrl; let index = $index) {
-              <figure class="evidence-preview">
-                <img [src]="item.previewUrl" [alt]="'Vista previa de ' + item.file.name" />
-                <figcaption>
-                  <span>{{ item.file.name }} · {{ (item.file.size / 1024 / 1024) | number: '1.1-1' }} MB</span>
-                  <button type="button" class="link-btn" (click)="removeEvidence(index)">Quitar</button>
-                </figcaption>
-              </figure>
-            }
-          </div>
-        }
-        <p class="help">Por privacidad, evita fotografiar rostros, placas, documentos o datos personales que no sean necesarios para informar la incidencia.</p>
-      </fieldset>
-
       @if (errorMessage()) {
         <p class="form-error" role="alert">{{ errorMessage() }}</p>
       }
@@ -230,11 +195,11 @@
         </p>
         <div class="submit-action">
           <button type="submit" class="btn-primary btn-lg" [disabled]="submitting()">
-            {{ submitting() ? (uploadingEvidence() ? 'Subiendo fotografías…' : 'Enviando reporte…') : 'Enviar reporte' }}
+            {{ submitting() ? 'Enviando reporte…' : 'Enviar reporte' }}
             <app-icon name="arrowRight" />
           </button>
           @if (submitting()) {
-            <p class="help" aria-live="polite">{{ uploadingEvidence() ? 'El reporte ya fue registrado; estamos adjuntando las fotografías.' : 'Puede tardar unos segundos mientras se clasifica.' }}</p>
+            <p class="help" aria-live="polite">Puede tardar unos segundos mientras se clasifica.</p>
           }
         </div>
       </div>
