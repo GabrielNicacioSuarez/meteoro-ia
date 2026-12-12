@@ -71,7 +71,7 @@ class AdminReportMapServiceTest {
         when(repository.findForMap(isNull(), isNull(), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(), Pageable.ofSize(500), 0));
 
-        var service = new AdminReportService(repository, jdbc);
+        var service = new AdminReportService(repository, jdbc, evidenceStorageService);
         var result = service.map(null, null);
 
         assertTrue(result.items().isEmpty());
