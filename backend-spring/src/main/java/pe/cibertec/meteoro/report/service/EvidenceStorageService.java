@@ -21,8 +21,11 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
+import java.nio.file.attribute.PosixFileAttributeView;
+import java.nio.file.attribute.PosixFilePermission;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.EnumSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.UUID;
@@ -88,8 +91,12 @@ public class EvidenceStorageService {
         Path destination = resolveStoragePath(storageKey);
 
         try {
+            Files.createDirectories(storageRoot);
+            restrictPermissions(storageRoot, true);
             Files.createDirectories(destination.getParent());
+            restrictPermissions(destination.getParent(), true);
             Files.write(destination, sanitizedBytes, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);
+            restrictPermissions(destination, false);
             IncidentEvidence evidence = new IncidentEvidence(
                     evidenceId,
                     reportId,
@@ -204,6 +211,16 @@ public class EvidenceStorageService {
         String safe = leaf.replaceAll("[\\p{Cntrl}]", "").trim();
         if (safe.isEmpty()) safe = "fotografia";
         return safe.length() > 255 ? safe.substring(0, 255) : safe;
+    }
+
+    private void restrictPermissions(Path path, boolean directory) throws IOException {
+        if (Files.getFileAttributeView(path, PosixFileAttributeView.class) == null) {
+            return; // Windows y otros sistemas usan sus ACL nativas.
+        }
+        var permissions = directory
+                ? EnumSet.of(PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_WRITE, PosixFilePermission.OWNER_EXECUTE)
+                : EnumSet.of(PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_WRITE);
+        Files.setPosixFilePermissions(path, permissions);
     }
 
     private void deleteQuietly(Path path) {
