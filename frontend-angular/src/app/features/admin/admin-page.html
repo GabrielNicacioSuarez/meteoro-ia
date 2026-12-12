@@ -159,6 +159,31 @@
           </div>
 
           <p class="admin-description">{{ d.description }}</p>
+
+          @if (d.evidence.length > 0) {
+            <section class="admin-evidence" aria-labelledby="admin-evidence-title">
+              <div class="admin-evidence-heading">
+                <h3 id="admin-evidence-title">Fotografías de evidencia ({{ d.evidence.length }})</h3>
+                @if (evidenceLoading()) { <span class="help">Cargando fotografías…</span> }
+              </div>
+              @if (evidenceError()) {
+                <p class="field-error" role="alert">{{ evidenceError() }}</p>
+              }
+              @if (evidencePreviews().length > 0) {
+                <div class="admin-evidence-grid">
+                  @for (image of evidencePreviews(); track image.metadata.id) {
+                    <figure>
+                      <img [src]="image.previewUrl" [alt]="'Evidencia: ' + image.metadata.originalFilename" loading="lazy" />
+                      <figcaption>
+                        <strong>{{ image.metadata.originalFilename }}</strong>
+                        <span>{{ image.metadata.uploadedAt | date: "d MMM y, h:mm a" }}</span>
+                      </figcaption>
+                    </figure>
+                  }
+                </div>
+              }
+            </section>
+          }
           <dl class="summary summary-grid">
             <div><dt>Registrado</dt><dd>{{ d.createdAt | date: "d MMM y, h:mm a" }}</dd></div>
             @if (d.occurredAt) { <div><dt>Ocurrió</dt><dd>{{ d.occurredAt | date: "d MMM y, h:mm a" }}</dd></div> }
