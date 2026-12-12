@@ -11,7 +11,8 @@ Diseño pensado primero para web de escritorio (formulario en dos columnas, segu
   - Al enviar muestra el código de seguimiento en grupos de 4 (fácil de dictar), el tipo sugerido por la IA y cuántos reportes parecidos hay cerca.
   - Aviso visible de llamar al 116 (Bomberos) o 105 (Policía) si hay personas en peligro.
 - **Seguir mi reporte** (`/seguimiento` y `/seguimiento/{codigo}`): acepta el código con espacios, guiones o minúsculas y muestra el avance del reporte.
-- **Panel de revisión** (`/panel`): requiere la clave `ADMIN_API_KEY` configurada en el backend; permite filtrar, revisar reportes, consultar reportes parecidos y actualizar su estado con un mensaje visible para el ciudadano.
+- **Panel de revisión** (`/panel`): requiere la clave `ADMIN_API_KEY` configurada en el backend; permite filtrar, revisar reportes, consultar reportes parecidos, actualizar su estado y separar mensajes públicos de notas internas.
+- **Mapa administrativo**: muestra ubicaciones de hasta 500 reportes por consulta, con filtros de estado y categoría. Al seleccionar un marcador abre la ficha del reporte.
 - **Búsqueda de ubicación**: permite localizar una calle o lugar con Nominatim/OpenStreetMap, además de marcar y mover el pin manualmente.
 
 ## Requisitos

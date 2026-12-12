@@ -25,6 +25,7 @@ class AdminSecurityTest {
     void rejectsMissingOrWrongKey() throws Exception {
         var filter = new AdminAuthFilter("secreta");
         assertEquals(401, call(filter, "/api/v1/admin/reports", null));
+        assertEquals(401, call(filter, "/api/v1/admin/reports/map", null));
         assertEquals(401, call(filter, "/api/v1/admin/reports", "otra"));
         assertEquals(200, call(filter, "/api/v1/admin/reports", "secreta"));
     }

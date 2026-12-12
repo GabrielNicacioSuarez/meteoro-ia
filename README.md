@@ -56,6 +56,7 @@ Backend funcional en local:
 - [x] Embeddings con BGE-M3 (`bge-m3`) vía Ollama y sugerencia de reportes relacionados por texto, distancia y tiempo.
 - [x] Frontend Angular responsive: reporte con mapa (Leaflet) y seguimiento por código. Ver [frontend-angular/README.md](frontend-angular/README.md).
 - [x] Panel de revisión en `/panel`, protegido mediante `ADMIN_API_KEY` compartida.
+- [x] Mapa administrativo de incidencias con filtros por estado y categoría; las coordenadas exactas solo se entregan a endpoints protegidos.
 - [ ] Carga de fotografías de evidencia.
 - [ ] Usuarios, roles y autenticación individual para administración.
 

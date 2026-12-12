@@ -451,3 +451,41 @@ input:focus, textarea:focus { border-color: var(--river); outline: none; backgro
 .picker-results button:hover, .picker-results button:focus-visible { background: color-mix(in srgb, var(--river) 12%, transparent); }
 /* El mapa claro deslumbra en el tema oscuro: se atenúa un poco. */
 :root[data-theme='dark'] .map .leaflet-tile-pane { filter: brightness(0.82) contrast(1.05) saturate(0.9); }
+
+
+/* ---------- Mapa general de incidencias administrativas ---------- */
+.admin-map-card { display: grid; gap: 14px; margin: 20px 0 22px; padding: 20px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); box-shadow: var(--shadow-soft); }
+.admin-map-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; }
+.admin-map-head h2 { margin: 0 0 4px; }
+.admin-map-head .help { margin: 0; }
+.admin-map-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
+.admin-map-controls label { display: block; margin: 0 0 5px; color: var(--ink-soft); font-size: 0.78rem; font-weight: 700; }
+.admin-map-controls select { min-width: 160px; min-height: 40px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--paper); color: var(--ink); }
+.admin-map-overview { position: relative; z-index: 0; width: 100%; height: 420px; overflow: hidden; border: 1px solid var(--line); border-radius: 13px; background: var(--surface-alt); }
+.admin-map-summary { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 18px; }
+.admin-map-summary p { margin: 0; color: var(--ink-soft); font-size: 0.86rem; }
+.admin-map-legend { display: flex; flex-wrap: wrap; gap: 8px 18px; color: var(--ink-soft); font-size: 0.82rem; }
+.admin-map-legend span { display: inline-flex; align-items: center; gap: 7px; }
+.legend-dot { width: 10px; height: 10px; display: inline-block; border: 1px solid #172d3b; border-radius: 50%; }
+.legend-pending { background: #b42318; }
+.legend-verified { background: #17658c; }
+.legend-progress { background: #d97706; }
+.legend-resolved { background: #21744e; }
+.legend-rejected { background: #6b7280; }
+.admin-map-report-list h3 { margin: 0 0 8px; font-size: 0.92rem; }
+.admin-map-report-list ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; margin: 0; padding: 0; list-style: none; }
+.admin-map-report-list button { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; width: 100%; padding: 9px 11px; border: 1px solid var(--line); border-radius: 9px; background: var(--paper); color: var(--ink); text-align: left; cursor: pointer; font-size: 0.82rem; }
+.admin-map-report-list button:hover { border-color: var(--river); background: var(--surface-alt); }
+.admin-map-report-list button span:last-child { color: var(--ink-soft); }
+@media (max-width: 960px) {
+  .admin-map-head { flex-direction: column; }
+  .admin-map-controls { width: 100%; }
+}
+@media (max-width: 640px) {
+  .admin-map-card { padding: 14px; }
+  .admin-map-overview { height: 320px; }
+  .admin-map-controls { display: grid; grid-template-columns: 1fr 1fr; }
+  .admin-map-controls select { width: 100%; min-width: 0; }
+  .admin-map-controls button { grid-column: 1 / -1; }
+  .admin-map-report-list ul { grid-template-columns: 1fr; }
+}
