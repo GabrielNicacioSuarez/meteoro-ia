@@ -58,6 +58,11 @@ const TRUJILLO: L.LatLngTuple = [-8.1116, -79.0287];
     @if (geoError()) {
       <p class="field-error" role="alert">{{ geoError() }}</p>
     }
+    @if (locating() && slowNote()) {
+      <p class="help" role="status">
+        Tu navegador está tardando en ubicarte. Puedes esperar unos segundos o buscar la dirección aquí abajo.
+      </p>
+    }
     @if (accuracyNote()) {
       <p class="help" role="status">{{ accuracyNote() }}</p>
     }
@@ -85,6 +90,7 @@ export class LocationPicker implements OnDestroy {
   protected readonly locating = signal(false);
   protected readonly geoError = signal<string | null>(null);
   protected readonly accuracyNote = signal<string | null>(null);
+  protected readonly slowNote = signal(false);
   protected readonly searching = signal(false);
   protected readonly searchError = signal<string | null>(null);
   protected readonly results = signal<PlaceResult[]>([]);
@@ -113,6 +119,7 @@ export class LocationPicker implements OnDestroy {
     this.locating.set(true);
     this.geoError.set(null);
     this.accuracyNote.set(null);
+    this.slowNote.set(false);
 
     const attempt = ++this.locateAttempt;
     const isCurrent = () => attempt === this.locateAttempt;
@@ -131,6 +138,7 @@ export class LocationPicker implements OnDestroy {
       clearTimeout(watchdog);
       if (!isCurrent()) return;
       this.locating.set(false);
+      this.slowNote.set(false);
       this.geoError.set(null);
       const point = { latitude: position.coords.latitude, longitude: position.coords.longitude };
       this.value.set(point);
@@ -148,25 +156,34 @@ export class LocationPicker implements OnDestroy {
       if (!isCurrent()) return;
       console.warn('Geolocalización falló', error.code, error.message);
       this.locating.set(false);
+      this.slowNote.set(false);
       this.geoError.set(this.messageFor(error));
     };
 
-    // Primero la ubicación por red (rápida y suficiente en computadoras); si falla, con GPS.
-    navigator.geolocation.getCurrentPosition(
-      succeed,
-      (error) => {
-        if (error.code === error.PERMISSION_DENIED || !isCurrent()) {
-          fail(error);
-          return;
-        }
-        navigator.geolocation.getCurrentPosition(succeed, fail, {
-          enableHighAccuracy: true,
-          timeout: 15000,
-          maximumAge: 0,
-        });
-      },
-      { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 },
-    );
+    // Se piden las dos a la vez (por red y con GPS) y gana la primera que responda.
+    // Si ambas fallan, se muestra el error más útil (permiso denegado tiene prioridad).
+    const errors: GeolocationPositionError[] = [];
+    const onError = (error: GeolocationPositionError) => {
+      errors.push(error);
+      if (errors.length < 2) return;
+      fail(errors.find((e) => e.code === e.PERMISSION_DENIED) ?? errors[0]);
+    };
+    navigator.geolocation.getCurrentPosition(succeed, onError, {
+      enableHighAccuracy: false,
+      timeout: 12000,
+      maximumAge: 300000,
+    });
+    navigator.geolocation.getCurrentPosition(succeed, onError, {
+      enableHighAccuracy: true,
+      timeout: 12000,
+      maximumAge: 0,
+    });
+
+    setTimeout(() => {
+      if (isCurrent() && this.locating()) {
+        this.slowNote.set(true);
+      }
+    }, 4000);
   }
 
   protected async search(query: string): Promise<void> {
