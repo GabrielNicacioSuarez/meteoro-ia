@@ -66,7 +66,7 @@ public class AdminReportService {
                 r.getLatitude(), r.getLongitude(), r.getAddressReference(),
                 r.getSuggestedCategory(), r.getConfirmedCategory(), r.getSuggestedPriority(), r.getConfirmedPriority(),
                 r.getAiSummary(), r.getAiConfidence(), r.getAiModel(),
-                r.getDecisionNotes(), r.getReviewedBy(), r.getReviewedAt(), r.getCreatedAt(), history);
+                r.getDecisionNotes(), r.getPublicMessage(), r.getReviewedBy(), r.getReviewedAt(), r.getCreatedAt(), history);
     }
 
     @Transactional
@@ -74,14 +74,15 @@ public class AdminReportService {
         validate(request);
         IncidentReport r = find(id);
         ReportStatus previous = r.getStatus();
-        String note = blankToNull(request.note());
+        String internalNote = blankToNull(request.internalNote());
+        String publicMessage = blankToNull(request.publicMessage());
         String reviewer = blankToNull(request.reviewer());
-        r.applyReview(request.status(), request.category(), request.priority(), note, reviewer);
+        r.applyReview(request.status(), request.category(), request.priority(), internalNote, publicMessage, reviewer);
         repository.save(r);
         jdbc.update(
                 "INSERT INTO incident_status_history (id, report_id, previous_status, new_status, note, actor_reference) "
                         + "VALUES (?, ?, ?, ?, ?, ?)",
-                UUID.randomUUID(), id, previous.name(), request.status().name(), note, reviewer);
+                UUID.randomUUID(), id, previous.name(), request.status().name(), internalNote, reviewer);
         return detail(id);
     }
 
@@ -91,9 +92,9 @@ public class AdminReportService {
                     "Estado no permitido: " + request.status() + ". Usa UNDER_REVIEW, VERIFIED, IN_PROGRESS, RESOLVED o REJECTED.");
         }
         if ((request.status() == ReportStatus.REJECTED || request.status() == ReportStatus.RESOLVED)
-                && blankToNull(request.note()) == null) {
+                && blankToNull(request.publicMessage()) == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "Escribe un mensaje para el ciudadano al resolver o rechazar el reporte.");
+                    "Escribe un mensaje público para el ciudadano al resolver o rechazar el reporte.");
         }
     }
 
