@@ -165,6 +165,10 @@ export class AdminPage {
     this.api.logout();
     this.page.set(null);
     this.selected.set(null);
+    this.mapItems.set([]);
+    this.mapTotal.set(0);
+    this.mapTruncated.set(false);
+    this.mapError.set(null);
   }
 
   protected loadMap(): void {
