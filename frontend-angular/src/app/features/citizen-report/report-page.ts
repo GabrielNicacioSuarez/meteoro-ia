@@ -8,6 +8,7 @@ import { FIRE_DEPARTMENT, POLICE } from '../../core/emergency';
 import { preventionLinks } from '../../core/modules';
 import { rememberReport } from '../../core/recent-reports';
 import { ReportApiService } from '../../core/report-api.service';
+import { catchError, concatMap, from, map, of, toArray } from 'rxjs';
 import { CreateIncidentResponse, GeoPoint } from '../../core/report.models';
 import { HeroMap } from '../../shared/hero-map';
 import { Icon } from '../../shared/icon';
@@ -15,6 +16,13 @@ import { LocationPicker } from '../../shared/location-picker';
 import { TrackingTicket } from '../../shared/tracking-ticket';
 
 const MAX_DESCRIPTION = 4000;
+const MAX_EVIDENCE_FILES = 5;
+const MAX_EVIDENCE_BYTES = 5 * 1024 * 1024;
+
+interface EvidenceSelection {
+  file: File;
+  previewUrl: string;
+}
 
 /** Formato que espera <input type="datetime-local">, en hora local: 2026-12-11T14:30 */
 function toLocalInput(date: Date): string {
@@ -56,6 +64,10 @@ export class ReportPage {
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly result = signal<CreateIncidentResponse | null>(null);
   protected readonly restoredDraft = signal(false);
+  protected readonly selectedEvidence = signal<EvidenceSelection[]>([]);
+  protected readonly evidenceError = signal<string | null>(null);
+  protected readonly evidenceUploadSummary = signal<string | null>(null);
+  protected readonly uploadingEvidence = signal(false);
 
   constructor() {
     const draft = loadDraft();
@@ -72,6 +84,7 @@ export class ReportPage {
     }
 
     this.form.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.persistDraft());
+    this.destroyRef.onDestroy(() => this.clearSelectedEvidence());
   }
 
   protected onLocationChange(point: GeoPoint | null): void {
@@ -79,9 +92,51 @@ export class ReportPage {
     this.persistDraft();
   }
 
+  protected onEvidenceSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const files = Array.from(input.files ?? []);
+    input.value = '';
+    this.clearSelectedEvidence();
+    this.evidenceError.set(null);
+
+    const accepted: File[] = [];
+    const rejected: string[] = [];
+    for (const file of files) {
+      if (accepted.length >= MAX_EVIDENCE_FILES) {
+        rejected.push(file.name + ' (máximo de 5 fotografías)');
+        continue;
+      }
+      const typeAllowed = file.type === 'image/jpeg' || file.type === 'image/png'
+        || (!file.type && /\\.(jpe?g|png)$/i.test(file.name));
+      if (!typeAllowed) {
+        rejected.push(file.name + ' (solo JPG o PNG)');
+        continue;
+      }
+      if (file.size <= 0 || file.size > MAX_EVIDENCE_BYTES) {
+        rejected.push(file.name + ' (máximo 5 MB)');
+        continue;
+      }
+      accepted.push(file);
+    }
+
+    this.selectedEvidence.set(accepted.map((file) => ({ file, previewUrl: URL.createObjectURL(file) })));
+    if (rejected.length) {
+      this.evidenceError.set('No se añadieron: ' + rejected.join(', ') + '.');
+    }
+  }
+
+  protected removeEvidence(index: number): void {
+    const current = this.selectedEvidence();
+    const selected = current[index];
+    if (selected) URL.revokeObjectURL(selected.previewUrl);
+    this.selectedEvidence.set(current.filter((_, i) => i !== index));
+    this.evidenceError.set(null);
+  }
+
   protected submit(): void {
     this.submitted.set(true);
     this.errorMessage.set(null);
+    this.evidenceUploadSummary.set(null);
     const point = this.location();
     if (this.form.invalid || !point) {
       this.form.markAllAsTouched();
@@ -99,22 +154,67 @@ export class ReportPage {
         addressReference: value.addressReference.trim() || null,
       })
       .subscribe({
-        next: (response) => {
-          this.submitting.set(false);
-          this.result.set(response);
-          rememberReport({
-            code: response.trackingCode,
-            createdAt: response.createdAt,
-            category: response.suggestedCategory,
-          });
-          clearDraft();
-          window.scrollTo({ top: 0 });
-        },
+        next: (response) => this.uploadEvidenceThenFinish(response),
         error: (message: string) => {
           this.submitting.set(false);
           this.errorMessage.set(message);
         },
       });
+  }
+
+  private uploadEvidenceThenFinish(response: CreateIncidentResponse): void {
+    const files = this.selectedEvidence().map((item) => item.file);
+    if (!files.length) {
+      this.completeSubmission(response, 0, []);
+      return;
+    }
+
+    this.uploadingEvidence.set(true);
+    from(files).pipe(
+      concatMap((file) => this.api.uploadEvidence(response.reportId, file).pipe(
+        map(() => ({ fileName: file.name, uploaded: true })),
+        catchError((error: unknown) => of({
+          fileName: file.name,
+          uploaded: false,
+          reason: typeof error === 'string' ? error : 'No se pudo subir el archivo',
+        })),
+      )),
+      toArray(),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe((results) => {
+      const uploaded = results.filter((item) => item.uploaded).length;
+      const failed = results.filter((item) => !item.uploaded).map((item) => item.fileName);
+      this.uploadingEvidence.set(false);
+      this.completeSubmission(response, uploaded, failed);
+    });
+  }
+
+  private completeSubmission(response: CreateIncidentResponse, uploaded: number, failed: string[]): void {
+    const total = this.selectedEvidence().length;
+    this.submitting.set(false);
+    this.result.set(response);
+    if (total > 0) {
+      this.evidenceUploadSummary.set(
+        failed.length === 0
+          ? `Se adjuntaron correctamente ${uploaded} de ${total} fotografías.`
+          : `El reporte sí se registró. Se adjuntaron ${uploaded} de ${total} fotografías; no se pudieron subir: ${failed.join(', ')}. Puedes informar al equipo al dar seguimiento.`,
+      );
+    }
+    this.clearSelectedEvidence();
+    rememberReport({
+      code: response.trackingCode,
+      createdAt: response.createdAt,
+      category: response.suggestedCategory,
+    });
+    clearDraft();
+    window.scrollTo({ top: 0 });
+  }
+
+  private clearSelectedEvidence(): void {
+    for (const item of this.selectedEvidence()) {
+      URL.revokeObjectURL(item.previewUrl);
+    }
+    this.selectedEvidence.set([]);
   }
 
   /** Desplaza la página hasta el formulario y deja el cursor en la descripción. */
@@ -135,6 +235,9 @@ export class ReportPage {
 
   protected startNewReport(): void {
     this.result.set(null);
+    this.evidenceUploadSummary.set(null);
+    this.evidenceError.set(null);
+    this.clearSelectedEvidence();
     this.submitted.set(false);
     this.restoredDraft.set(false);
     this.form.reset();
