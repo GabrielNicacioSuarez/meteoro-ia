@@ -12,6 +12,7 @@ import pe.cibertec.meteoro.report.domain.IncidentReport;
 import pe.cibertec.meteoro.report.domain.IncidentCategory;
 import pe.cibertec.meteoro.report.domain.ReportStatus;
 import pe.cibertec.meteoro.report.repository.IncidentReportRepository;
+import pe.cibertec.meteoro.report.service.EvidenceStorageService;
 
 import java.time.OffsetDateTime;
 import java.util.EnumMap;
@@ -31,10 +32,16 @@ public class AdminReportService {
 
     private final IncidentReportRepository repository;
     private final JdbcTemplate jdbc;
+    private final EvidenceStorageService evidenceStorageService;
 
-    public AdminReportService(IncidentReportRepository repository, JdbcTemplate jdbc) {
+    public AdminReportService(
+            IncidentReportRepository repository,
+            JdbcTemplate jdbc,
+            EvidenceStorageService evidenceStorageService
+    ) {
         this.repository = repository;
         this.jdbc = jdbc;
+        this.evidenceStorageService = evidenceStorageService;
     }
 
     @Transactional(readOnly = true)
@@ -80,7 +87,8 @@ public class AdminReportService {
                 r.getLatitude(), r.getLongitude(), r.getAddressReference(),
                 r.getSuggestedCategory(), r.getConfirmedCategory(), r.getSuggestedPriority(), r.getConfirmedPriority(),
                 r.getAiSummary(), r.getAiConfidence(), r.getAiModel(),
-                r.getDecisionNotes(), r.getPublicMessage(), r.getReviewedBy(), r.getReviewedAt(), r.getCreatedAt(), history);
+                r.getDecisionNotes(), r.getPublicMessage(), r.getReviewedBy(), r.getReviewedAt(), r.getCreatedAt(), history,
+                evidenceStorageService.listMetadata(id));
     }
 
     @Transactional
