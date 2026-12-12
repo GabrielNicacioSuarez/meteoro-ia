@@ -11,6 +11,7 @@ import {
   viewChild,
 } from '@angular/core';
 import * as L from 'leaflet';
+import { PlaceResult, searchPlaces } from '../core/geocode';
 import { GeoPoint } from '../core/report.models';
 import { Icon } from './icon';
 
@@ -29,6 +30,31 @@ const TRUJILLO: L.LatLngTuple = [-8.1116, -79.0287];
       </button>
       <span class="picker-hint">o haz clic en el mapa donde ocurre la incidencia</span>
     </div>
+    <form class="picker-search" role="search" (submit)="$event.preventDefault(); search(q.value)">
+      <label for="place-search" class="sr-only">Buscar una dirección o lugar</label>
+      <input
+        #q
+        id="place-search"
+        type="search"
+        autocomplete="off"
+        placeholder="Busca una calle o lugar. Ej. Av. España, Trujillo"
+      />
+      <button type="submit" class="btn-secondary btn-sm" [disabled]="searching()">
+        {{ searching() ? 'Buscando…' : 'Buscar' }}
+      </button>
+    </form>
+    @if (searchError()) {
+      <p class="field-error" role="alert">{{ searchError() }}</p>
+    }
+    @if (results().length > 0) {
+      <ul class="picker-results" aria-label="Resultados de la búsqueda">
+        @for (place of results(); track place.label + place.latitude) {
+          <li>
+            <button type="button" (click)="choose(place)"><app-icon name="pin" /> {{ place.label }}</button>
+          </li>
+        }
+      </ul>
+    }
     @if (geoError()) {
       <p class="field-error" role="alert">{{ geoError() }}</p>
     }
@@ -59,6 +85,9 @@ export class LocationPicker implements OnDestroy {
   protected readonly locating = signal(false);
   protected readonly geoError = signal<string | null>(null);
   protected readonly accuracyNote = signal<string | null>(null);
+  protected readonly searching = signal(false);
+  protected readonly searchError = signal<string | null>(null);
+  protected readonly results = signal<PlaceResult[]>([]);
   private locateAttempt = 0;
 
   private readonly mapEl = viewChild.required<ElementRef<HTMLDivElement>>('mapEl');
@@ -140,14 +169,52 @@ export class LocationPicker implements OnDestroy {
     );
   }
 
+  protected async search(query: string): Promise<void> {
+    const text = query.trim();
+    if (text.length < 3) {
+      this.searchError.set('Escribe al menos 3 letras de la calle o el lugar.');
+      return;
+    }
+    this.searching.set(true);
+    this.searchError.set(null);
+    this.results.set([]);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
+    try {
+      const places = await searchPlaces(text, controller.signal);
+      this.results.set(places);
+      if (places.length === 0) {
+        this.searchError.set('No encontramos ese lugar. Prueba con otra calle o marca el punto en el mapa.');
+      }
+    } catch {
+      this.searchError.set('No se pudo buscar ahora. Marca el punto en el mapa.');
+    } finally {
+      clearTimeout(timer);
+      this.searching.set(false);
+    }
+  }
+
+  protected choose(place: PlaceResult): void {
+    this.results.set([]);
+    this.geoError.set(null);
+    this.accuracyNote.set(null);
+    const point = { latitude: place.latitude, longitude: place.longitude };
+    this.value.set(point);
+    this.map?.setView([point.latitude, point.longitude], 17);
+  }
+
   private messageFor(error: GeolocationPositionError): string {
+    const brave = (navigator as Navigator & { brave?: unknown }).brave !== undefined;
+    const braveTip = brave
+      ? ' En Brave: Configuración › Privacidad y seguridad › activa «Usar servicio de ubicación de Google».'
+      : '';
     switch (error.code) {
       case error.PERMISSION_DENIED:
-        return 'El navegador bloqueó tu ubicación. Haz clic en el candado junto a la dirección, permite «Ubicación» e intenta de nuevo. También puedes marcar el punto en el mapa.';
+        return 'El navegador bloqueó tu ubicación. Haz clic en el candado junto a la dirección, permite «Ubicación» e intenta de nuevo.' + braveTip + ' También puedes buscar la dirección o marcar el punto en el mapa.';
       case error.POSITION_UNAVAILABLE:
-        return 'Tu equipo no pudo determinar dónde estás. En Windows revisa Configuración › Privacidad › Ubicación. Mientras tanto, marca el punto en el mapa.';
+        return 'Tu equipo no pudo determinar dónde estás. En Windows revisa Configuración › Privacidad › Ubicación.' + braveTip + ' Mientras tanto, busca la dirección o marca el punto en el mapa.';
       default:
-        return 'Tardó demasiado en obtener tu ubicación. Intenta de nuevo o marca el punto en el mapa.';
+        return 'No se pudo obtener tu ubicación a tiempo.' + braveTip + ' Busca la dirección o marca el punto en el mapa.';
     }
   }
 
