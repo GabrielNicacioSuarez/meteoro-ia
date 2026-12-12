@@ -14,7 +14,7 @@ API REST de reportes ciudadanos construida con Java 25 y Spring Boot 4.2.0.
 1. En PostgreSQL, crea una base de datos llamada `meteoro_ia`.
 2. Conéctate a esa base desde DBeaver.
 3. Abre y ejecuta el archivo `database/schema.sql` del repositorio.
-4. Configura las variables `DB_URL`, `DB_USERNAME` y `DB_PASSWORD`.
+4. Configura `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` y `ADMIN_API_KEY`. Si ya existía la base, aplica también las migraciones pendientes: `002_report_embeddings.sql` y `003_public_private_notes.sql`.
 
 El backend utiliza `ddl-auto: validate`: valida que el esquema exista, pero no crea ni modifica automáticamente las tablas.
 
@@ -49,6 +49,8 @@ El backend se conecta al servicio local de Ollama mediante estas variables opcio
 - `OLLAMA_CHAT_MODEL`: por defecto `qwen3:4b`.
 - `OLLAMA_EMBEDDING_MODEL`: por defecto `bge-m3`.
 - `ADMIN_API_KEY`: clave compartida del panel `/panel`. Si está vacía, los endpoints administrativos responden `503` y quedan deshabilitados.
+- `PUBLIC_REPORT_RATE_LIMIT_MAX`: solicitudes de creación permitidas por IP en cada ventana (por defecto `10`).
+- `PUBLIC_REPORT_RATE_LIMIT_WINDOW_SECONDS`: duración de la ventana en segundos (por defecto `60`).
 
 Antes de ejecutar el backend, inicia Ollama y verifica que el modelo exista:
 
@@ -105,4 +107,8 @@ Todos los endpoints `/api/v1/admin/**` requieren el encabezado `X-Admin-Key`. La
 
 ## Seguridad
 
-El registro ciudadano es público y actualmente no tiene límite de solicitudes ni protección anti-spam. El panel usa una clave compartida, no usuarios individuales: no permite atribuir de forma confiable cada acción a una persona. Antes de desplegar públicamente, añade HTTPS, autenticación individual con roles, auditoría fiable, rate limiting, controles anti-spam y una política de privacidad/retención. No guardes secretos en Git.
+El endpoint público de creación aplica un límite fijo en memoria de 10 solicitudes por IP cada 60 segundos (responde `429` y `Retry-After` cuando se supera). Es una defensa básica para el prototipo: en despliegues con varias instancias debe aplicarse también en el proxy/API gateway o mediante un almacén compartido. El filtro utiliza la IP de conexión (`remoteAddr`) y no confía directamente en `X-Forwarded-For`.
+
+El panel sigue utilizando una clave compartida, no usuarios individuales, por lo que no permite atribuir de forma confiable cada acción a una persona. Antes de desplegar públicamente, añade HTTPS, autenticación individual con roles, protección anti-spam adicional, auditoría fiable y una política de privacidad/retención. No guardes secretos en Git.
+
+Las revisiones separan `publicMessage` (visible al ciudadano) de `internalNote` (solo para el equipo). La consulta pública nunca devuelve `decisionNotes`.
