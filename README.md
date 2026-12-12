@@ -15,17 +15,17 @@ Facilitar que la ciudadanía registre incidencias con descripción, evidencia y 
 - Servicio de IA desacoplado para clasificación y búsqueda de reportes similares.
 - Diseño pensado para conexiones limitadas y uso desde celulares.
 
-## Arquitectura prevista
+## Arquitectura actual
 
-| Parte | Tecnología prevista | Responsabilidad |
+| Parte | Tecnología | Responsabilidad |
 |---|---|---|
-| Frontend | Angular | Portal ciudadano y panel administrativo |
-| Backend | Java + Spring Boot | API REST, reglas de negocio y persistencia |
-| Base de datos | PostgreSQL + PostGIS | Reportes y datos geográficos |
-| IA | Servicio independiente con Ollama/Qwen y BGE-M3 | Clasificación y similitud semántica |
-| Mapas | Leaflet + OpenStreetMap | Visualización de incidencias |
+| Frontend | Angular 22 | Portal ciudadano, seguimiento y panel de revisión |
+| Backend | Java 25 + Spring Boot 4.2 | API REST, reglas de negocio y persistencia |
+| Base de datos | PostgreSQL + PostGIS | Reportes y consultas geográficas |
+| IA | Ollama local: Qwen3 y BGE-M3 | Clasificación y similitud semántica |
+| Mapas | Leaflet + OpenStreetMap | Selección y visualización de ubicaciones |
 
-Las versiones y el despliegue se definirán al preparar los entornos de desarrollo. La IA no reemplaza la evaluación de autoridades ni constituye una declaración oficial de riesgo.
+La IA no reemplaza la evaluación de las autoridades ni constituye una declaración oficial de riesgo. El portal puede utilizarse en escritorio y celular.
 
 ## Estructura
 
@@ -55,8 +55,9 @@ Backend funcional en local:
 - [x] Clasificación con Qwen (`qwen3:4b`) vía Ollama: categoría, prioridad, resumen y confianza.
 - [x] Embeddings con BGE-M3 (`bge-m3`) vía Ollama y sugerencia de reportes relacionados por texto, distancia y tiempo.
 - [x] Frontend Angular responsive: reporte con mapa (Leaflet) y seguimiento por código. Ver [frontend-angular/README.md](frontend-angular/README.md).
-- [ ] Panel administrativo y evidencia fotográfica.
-- [ ] Autenticación para los endpoints `/admin`.
+- [x] Panel de revisión en `/panel`, protegido mediante `ADMIN_API_KEY` compartida.
+- [ ] Carga de fotografías de evidencia.
+- [ ] Usuarios, roles y autenticación individual para administración.
 
 ## Ejecución local del backend
 
@@ -67,14 +68,14 @@ Backend funcional en local:
    ollama pull qwen3:4b
    ollama pull bge-m3
    ```
-3. Configurar `DB_URL`, `DB_USERNAME` y `DB_PASSWORD` (ver `backend-spring/.env.example`) y ejecutar `MeteoroApplication`.
-4. Para reportes creados antes de los embeddings:
+3. Configurar `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` y `ADMIN_API_KEY` (ver `backend-spring/.env.example`) antes de iniciar el backend.
+4. Los endpoints administrativos requieren el encabezado `X-Admin-Key`. Para completar embeddings de reportes anteriores:
    ```powershell
-   curl.exe -i -X POST "http://localhost:8080/api/v1/admin/reports/embeddings/backfill?limit=50"
+   curl.exe -i -H "X-Admin-Key: $env:ADMIN_API_KEY" -X POST "http://localhost:8080/api/v1/admin/reports/embeddings/backfill?limit=50"
    ```
-5. Ver reportes relacionados de un reporte:
+5. Consultar reportes relacionados:
    ```powershell
-   curl.exe -i "http://localhost:8080/api/v1/admin/reports/{reportId}/related"
+   curl.exe -i -H "X-Admin-Key: $env:ADMIN_API_KEY" "http://localhost:8080/api/v1/admin/reports/{reportId}/related"
    ```
 
 Más detalles en el [contrato de API](docs/api-contract.md).
@@ -100,4 +101,4 @@ El equipo que atiende los reportes entra en `http://localhost:4200/panel`. Para 
 $env:ADMIN_API_KEY = "una-clave-larga-y-propia"
 ```
 
-Sin `ADMIN_API_KEY` los endpoints `/api/v1/admin/**` responden 503 (deshabilitados). Desde el panel se confirma la categoría y la prioridad, se cambia el estado y se escribe un mensaje que el ciudadano ve en su seguimiento.
+Sin `ADMIN_API_KEY` los endpoints `/api/v1/admin/**` responden 503 (deshabilitados). Desde el panel se revisan reportes, se confirma la categoría y la prioridad, se cambia el estado y se escribe un mensaje que el ciudadano ve en su seguimiento. La clave compartida es una protección básica para el prototipo: usa HTTPS y autenticación individual con roles antes de desplegarlo públicamente.

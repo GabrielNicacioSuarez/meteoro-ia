@@ -26,6 +26,7 @@ Ejecuta estos comandos en la misma ventana en la que iniciarás el backend. Sust
 $env:DB_URL = "jdbc:postgresql://localhost:5432/meteoro_ia"
 $env:DB_USERNAME = "postgres"
 $env:DB_PASSWORD = "TU_CLAVE_LOCAL"
+$env:ADMIN_API_KEY = "USA_UNA_CLAVE_LARGA_Y_UNICA"
 ```
 
 No guardes tu contraseña en GitHub.
@@ -46,6 +47,8 @@ El backend se conecta al servicio local de Ollama mediante estas variables opcio
 
 - `OLLAMA_BASE_URL`: por defecto `http://localhost:11434`.
 - `OLLAMA_CHAT_MODEL`: por defecto `qwen3:4b`.
+- `OLLAMA_EMBEDDING_MODEL`: por defecto `bge-m3`.
+- `ADMIN_API_KEY`: clave compartida del panel `/panel`. Si está vacía, los endpoints administrativos responden `503` y quedan deshabilitados.
 
 Antes de ejecutar el backend, inicia Ollama y verifica que el modelo exista:
 
@@ -86,10 +89,20 @@ Respuesta esperada: `201 Created` con `reportId`, `trackingCode`, `status` y `cr
 
 Devuelve el código, estado, categoría disponible y fechas. No expone descripción, ubicación precisa ni datos personales.
 
-## Alcance actual
+## Funcionalidades implementadas
 
-Esta primera iteración implementa el registro y seguimiento básico. La autenticación administrativa, la carga de fotografías, el análisis IA, el mapa y el historial de cambios se implementarán en siguientes etapas.
+- Registro y consulta pública del seguimiento por código.
+- Clasificación orientativa con Qwen3.
+- Embeddings con BGE-M3 y sugerencia de reportes relacionados por texto, distancia y tiempo.
+- Panel administrativo para listar, revisar y actualizar el estado de los reportes.
+- Historial de cambios de estado.
+
+La carga de fotografías todavía no está conectada a un endpoint de almacenamiento.
+
+## Endpoints administrativos
+
+Todos los endpoints `/api/v1/admin/**` requieren el encabezado `X-Admin-Key`. La clave se configura con `ADMIN_API_KEY` en el entorno del backend. El panel Angular en `/panel` realiza esta comprobación y mantiene la clave solo en `sessionStorage` durante la pestaña.
 
 ## Seguridad
 
-El endpoint de registro está abierto para el prototipo. Antes de desplegar públicamente, deberán añadirse controles contra abuso, límites de solicitudes, validación reforzada y protección de los endpoints administrativos.
+El registro ciudadano es público y actualmente no tiene límite de solicitudes ni protección anti-spam. El panel usa una clave compartida, no usuarios individuales: no permite atribuir de forma confiable cada acción a una persona. Antes de desplegar públicamente, añade HTTPS, autenticación individual con roles, auditoría fiable, rate limiting, controles anti-spam y una política de privacidad/retención. No guardes secretos en Git.
