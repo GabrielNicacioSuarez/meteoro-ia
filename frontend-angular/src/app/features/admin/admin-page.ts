@@ -1,0 +1,211 @@
+import { DatePipe, DecimalPipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, effect, inject, signal, viewChild } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import * as L from 'leaflet';
+import { AdminApiService } from '../../core/admin-api.service';
+import { CATEGORY_LABELS, PRIORITY_LABELS, STATUS_LABELS, categoryLabel } from '../../core/labels';
+import {
+  AdminReportDetail,
+  AdminReportPage,
+  IncidentCategory,
+  IncidentPriority,
+  RelatedReportItem,
+  ReportStatus,
+} from '../../core/report.models';
+import { groupTrackingCode } from '../../core/tracking-code';
+import { Icon } from '../../shared/icon';
+
+const ACTIONS: { status: ReportStatus; label: string }[] = [
+  { status: 'UNDER_REVIEW', label: 'Tomar en revisión' },
+  { status: 'VERIFIED', label: 'Verificar' },
+  { status: 'IN_PROGRESS', label: 'Derivar a atención' },
+  { status: 'RESOLVED', label: 'Marcar resuelto' },
+  { status: 'REJECTED', label: 'No procede' },
+];
+
+@Component({
+  selector: 'app-admin-page',
+  imports: [FormsModule, DatePipe, DecimalPipe, Icon],
+  templateUrl: './admin-page.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class AdminPage {
+  protected readonly api = inject(AdminApiService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly mapEl = viewChild<ElementRef<HTMLDivElement>>('detailMap');
+  private map?: L.Map;
+
+  protected readonly statusLabels = STATUS_LABELS;
+  protected readonly priorityLabels = PRIORITY_LABELS;
+  protected readonly categories = Object.entries(CATEGORY_LABELS) as [IncidentCategory, string][];
+  protected readonly priorities = Object.entries(PRIORITY_LABELS) as [IncidentPriority, string][];
+  protected readonly actions = ACTIONS;
+  protected readonly filters: { value: ReportStatus | null; label: string }[] = [
+    { value: null, label: 'Todos' },
+    { value: 'AI_ANALYZED', label: 'Por revisar' },
+    { value: 'UNDER_REVIEW', label: 'En revisión' },
+    { value: 'VERIFIED', label: 'Verificados' },
+    { value: 'IN_PROGRESS', label: 'En atención' },
+    { value: 'RESOLVED', label: 'Resueltos' },
+    { value: 'REJECTED', label: 'No proceden' },
+  ];
+  protected readonly categoryLabel = categoryLabel;
+  protected readonly group = (code: string) => groupTrackingCode(code).join(' ');
+
+  protected keyInput = '';
+  protected reviewer = '';
+  protected note = '';
+  protected categoryChoice: IncidentCategory | '' = '';
+  protected priorityChoice: IncidentPriority | '' = '';
+
+  protected readonly loginError = signal<string | null>(null);
+  protected readonly loading = signal(false);
+  protected readonly error = signal<string | null>(null);
+  protected readonly page = signal<AdminReportPage | null>(null);
+  protected readonly filter = signal<ReportStatus | null>(null);
+  protected readonly pageIndex = signal(0);
+  protected readonly selected = signal<AdminReportDetail | null>(null);
+  protected readonly related = signal<RelatedReportItem[] | null>(null);
+  protected readonly saving = signal(false);
+  protected readonly saveError = signal<string | null>(null);
+  protected readonly saved = signal(false);
+
+  constructor() {
+    if (this.api.loggedIn()) this.reload();
+
+    effect(() => {
+      const detail = this.selected();
+      const el = this.mapEl();
+      this.map?.remove();
+      this.map = undefined;
+      if (!detail || !el) return;
+      const center: L.LatLngTuple = [detail.latitude, detail.longitude];
+      this.map = L.map(el.nativeElement, { scrollWheelZoom: false, zoomControl: true }).setView(center, 16);
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '© OpenStreetMap',
+      }).addTo(this.map);
+      L.circleMarker(center, { radius: 10, color: '#b42318', fillColor: '#b42318', fillOpacity: 0.8 }).addTo(this.map);
+    });
+    this.destroyRef.onDestroy(() => this.map?.remove());
+  }
+
+  protected login(): void {
+    this.loginError.set(null);
+    this.loading.set(true);
+    this.api.login(this.keyInput).subscribe({
+      next: () => {
+        this.keyInput = '';
+        this.loading.set(false);
+        this.reload();
+      },
+      error: (message: string) => {
+        this.loading.set(false);
+        this.loginError.set(message);
+      },
+    });
+  }
+
+  protected logout(): void {
+    this.api.logout();
+    this.page.set(null);
+    this.selected.set(null);
+  }
+
+  protected setFilter(value: ReportStatus | null): void {
+    this.filter.set(value);
+    this.pageIndex.set(0);
+    this.reload();
+  }
+
+  protected goTo(index: number): void {
+    this.pageIndex.set(index);
+    this.reload();
+  }
+
+  protected totalPages(): number {
+    const p = this.page();
+    return p ? Math.max(1, Math.ceil(p.total / p.size)) : 1;
+  }
+
+  protected count(value: ReportStatus | null): number {
+    const counts = this.page()?.countsByStatus;
+    if (!counts) return 0;
+    return value ? (counts[value] ?? 0) : Object.values(counts).reduce((a, b) => a + b, 0);
+  }
+
+  protected reload(): void {
+    this.loading.set(true);
+    this.error.set(null);
+    this.api.list(this.filter(), this.pageIndex()).subscribe({
+      next: (page) => {
+        this.page.set(page);
+        this.loading.set(false);
+      },
+      error: (message: string) => {
+        this.loading.set(false);
+        this.error.set(message);
+      },
+    });
+  }
+
+  protected open(id: string): void {
+    this.saveError.set(null);
+    this.saved.set(false);
+    this.related.set(null);
+    this.api.detail(id).subscribe({
+      next: (detail) => {
+        this.fill(detail);
+        this.api.related(id).subscribe({
+          next: (r) => this.related.set(r.relatedReports),
+          error: () => this.related.set([]),
+        });
+      },
+      error: (message: string) => this.error.set(message),
+    });
+  }
+
+  protected close(): void {
+    this.selected.set(null);
+  }
+
+  protected apply(status: ReportStatus): void {
+    const detail = this.selected();
+    if (!detail) return;
+    this.saving.set(true);
+    this.saveError.set(null);
+    this.saved.set(false);
+    this.api
+      .review(detail.id, {
+        status,
+        category: this.categoryChoice || null,
+        priority: this.priorityChoice || null,
+        note: this.note.trim() || null,
+        reviewer: this.reviewer.trim() || null,
+      })
+      .subscribe({
+        next: (updated) => {
+          this.saving.set(false);
+          this.saved.set(true);
+          this.fill(updated);
+          this.reload();
+        },
+        error: (message: string) => {
+          this.saving.set(false);
+          this.saveError.set(message);
+        },
+      });
+  }
+
+  protected openRelated(item: RelatedReportItem): void {
+    this.open(item.reportId);
+  }
+
+  private fill(detail: AdminReportDetail): void {
+    this.selected.set(detail);
+    this.categoryChoice = detail.confirmedCategory ?? detail.suggestedCategory ?? '';
+    this.priorityChoice = detail.confirmedPriority ?? detail.suggestedPriority ?? '';
+    this.note = detail.decisionNotes ?? '';
+    this.reviewer = detail.reviewedBy ?? this.reviewer;
+  }
+}

@@ -19,6 +19,10 @@
         <app-icon name="search" />
         Seguir reporte
       </a>
+      <a [href]="prevention + '/preparacion'" target="_blank" rel="noopener noreferrer">
+        <app-icon name="shield" />
+        Prevención
+      </a>
     </nav>
 
     <button
@@ -52,12 +56,13 @@
       <h2>Sitio</h2>
       <a routerLink="/">Reportar una incidencia</a>
       <a routerLink="/seguimiento">Seguir mi reporte</a>
+      <a [href]="prevention + '/preparacion'" target="_blank" rel="noopener noreferrer">Prevención ante El Niño <app-icon name="external" /></a>
     </nav>
 
     <div class="footer-col">
       <h2>En una emergencia</h2>
-      <a href="tel:116"><app-icon name="phone" /> Bomberos 116</a>
-      <a href="tel:105"><app-icon name="phone" /> Policía 105</a>
+      <a [href]="fire.url" target="_blank" rel="noopener noreferrer"><app-icon name="phone" /> {{ fire.name }} {{ fire.number }}</a>
+      <a [href]="police.url" target="_blank" rel="noopener noreferrer"><app-icon name="phone" /> {{ police.name }} {{ police.number }}</a>
     </div>
 
     <div class="footer-col">

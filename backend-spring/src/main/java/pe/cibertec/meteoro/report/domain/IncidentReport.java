@@ -193,6 +193,42 @@ public class IncidentReport {
         return updatedAt;
     }
 
+    public String getDecisionNotes() {
+        return decisionNotes;
+    }
+
+    public String getReviewedBy() {
+        return reviewedBy;
+    }
+
+    public OffsetDateTime getReviewedAt() {
+        return reviewedAt;
+    }
+
+    public IncidentPriority getDisplayPriority() {
+        return confirmedPriority != null ? confirmedPriority : suggestedPriority;
+    }
+
+    /** Decisión humana: la categoría y prioridad confirmadas prevalecen sobre las sugeridas por la IA. */
+    public void applyReview(
+            ReportStatus newStatus,
+            IncidentCategory category,
+            IncidentPriority priority,
+            String notes,
+            String reviewer
+    ) {
+        this.status = newStatus;
+        if (category != null) {
+            this.confirmedCategory = category;
+        }
+        if (priority != null) {
+            this.confirmedPriority = priority;
+        }
+        this.decisionNotes = notes;
+        this.reviewedBy = reviewer;
+        this.reviewedAt = OffsetDateTime.now(ZoneOffset.UTC);
+    }
+
     public IncidentCategory getDisplayCategory() {
         return confirmedCategory != null ? confirmedCategory : suggestedCategory;
     }

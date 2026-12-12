@@ -4,6 +4,8 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { RouterLink } from '@angular/router';
 import { CATEGORY_LABELS, PRIORITY_LABELS, categoryLabel } from '../../core/labels';
 import { clearDraft, loadDraft, saveDraft } from '../../core/draft-storage';
+import { FIRE_DEPARTMENT, POLICE } from '../../core/emergency';
+import { preventionLinks } from '../../core/modules';
 import { rememberReport } from '../../core/recent-reports';
 import { ReportApiService } from '../../core/report-api.service';
 import { CreateIncidentResponse, GeoPoint } from '../../core/report.models';
@@ -29,6 +31,9 @@ export class ReportPage {
   private readonly api = inject(ReportApiService);
   private readonly destroyRef = inject(DestroyRef);
 
+  protected readonly preventionLinks = preventionLinks();
+  protected readonly fire = FIRE_DEPARTMENT;
+  protected readonly police = POLICE;
   protected readonly maxDescription = MAX_DESCRIPTION;
   protected readonly categoryLabel = categoryLabel;
   protected readonly priorityLabels = PRIORITY_LABELS;
