@@ -16,9 +16,10 @@ describe('App', () => {
     const links = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('header nav a')).map((a) =>
       a.textContent?.trim() ?? '',
     );
-    expect(links).toHaveLength(2);
+    expect(links).toHaveLength(3);
     expect(links[0]).toContain('Reportar');
     expect(links[1]).toContain('Seguir reporte');
+    expect(links[2]).toContain('Prevención');
   });
 
   it('usa el tema oscuro del sistema si no hay preferencia guardada', async () => {

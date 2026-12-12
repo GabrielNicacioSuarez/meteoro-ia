@@ -59,6 +59,26 @@
           La categoría y la prioridad son sugerencias automáticas. Siempre las revisa un responsable.
         </p>
       </section>
+
+      <section class="result-card prevention-card" aria-labelledby="prevention-title">
+        <div class="section-heading">
+          <span class="section-icon" aria-hidden="true"><app-icon name="shield" /></span>
+          <div>
+            <h2 id="prevention-title">Mientras esperas, cuídate</h2>
+            <p class="section-subtitle">Información oficial para tu familia y tu zona.</p>
+          </div>
+        </div>
+        <ul class="prevention-links">
+          @for (link of preventionLinks; track link.url) {
+            <li>
+              <a [href]="link.url" target="_blank" rel="noopener noreferrer">
+                <strong>{{ link.label }} <app-icon name="external" /></strong>
+                <span>{{ link.detail }}</span>
+              </a>
+            </li>
+          }
+        </ul>
+      </section>
     </div>
   </section>
 } @else {
