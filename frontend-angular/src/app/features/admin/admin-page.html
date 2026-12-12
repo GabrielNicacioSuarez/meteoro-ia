@@ -32,6 +32,84 @@
       }
     </div>
 
+    <section class="admin-map-card" aria-labelledby="admin-map-title">
+      <div class="admin-map-head">
+        <div>
+          <h2 id="admin-map-title">Mapa de incidencias</h2>
+          <p class="help">Ubicaciones registradas. Selecciona un marcador para abrir la ficha del reporte.</p>
+        </div>
+        <div class="admin-map-controls">
+          <div>
+            <label for="map-status">Estado</label>
+            <select id="map-status" name="mapStatus" [(ngModel)]="mapStatus" (ngModelChange)="loadMap()">
+              <option value="">Todos los estados</option>
+              @for (f of filters; track f.label) {
+                @if (f.value) { <option [value]="f.value">{{ f.label }}</option> }
+              }
+            </select>
+          </div>
+          <div>
+            <label for="map-category">Categoría</label>
+            <select id="map-category" name="mapCategory" [(ngModel)]="mapCategory" (ngModelChange)="loadMap()">
+              <option value="">Todas las categorías</option>
+              @for (c of categories; track c[0]) {
+                <option [value]="c[0]">{{ c[1] }}</option>
+              }
+            </select>
+          </div>
+          <button type="button" class="btn-secondary btn-sm" (click)="loadMap()" [disabled]="mapLoading()">
+            {{ mapLoading() ? 'Actualizando…' : 'Actualizar mapa' }}
+          </button>
+        </div>
+      </div>
+
+      @if (mapError()) {
+        <div class="form-error" role="alert"><p>{{ mapError() }}</p></div>
+      }
+
+      <div #overviewMap class="admin-map-overview" role="region" aria-label="Mapa interactivo de ubicaciones de reportes"></div>
+
+      <div class="admin-map-summary" aria-live="polite">
+        <p>
+          <strong>{{ mapItems().length }}</strong> ubicaciones mostradas de
+          <strong>{{ mapTotal() }}</strong> reportes encontrados.
+        </p>
+        @if (mapTruncated()) {
+          <p class="help">Se muestran los primeros 500 resultados. Filtra por estado o categoría para reducir el conjunto.</p>
+        }
+        @if (!mapLoading() && mapTotal() === 0 && !mapError()) {
+          <p class="help">No hay reportes para los filtros seleccionados.</p>
+        }
+      </div>
+
+      <div class="admin-map-legend" aria-label="Leyenda de estados">
+        <span><i class="legend-dot legend-pending"></i> Por revisar</span>
+        <span><i class="legend-dot legend-verified"></i> Verificado</span>
+        <span><i class="legend-dot legend-progress"></i> En atención</span>
+        <span><i class="legend-dot legend-resolved"></i> Resuelto</span>
+        <span><i class="legend-dot legend-rejected"></i> No procede</span>
+      </div>
+
+      @if (mapItems().length > 0) {
+        <div class="admin-map-report-list">
+          <h3>Reportes en el mapa</h3>
+          <ul>
+            @for (item of mapItems().slice(0, 8); track item.id) {
+              <li>
+                <button type="button" (click)="open(item.id)">
+                  <span class="recent-code">{{ group(item.trackingCode) }}</span>
+                  <span>{{ statusLabels[item.status].title }} · {{ categoryLabel(item.category) }}</span>
+                </button>
+              </li>
+            }
+          </ul>
+          @if (mapItems().length > 8) {
+            <p class="help">La lista muestra 8 reportes; todos los marcadores están disponibles en el mapa.</p>
+          }
+        </div>
+      }
+    </section>
+
     @if (error()) {
       <div class="form-error" role="alert"><p>{{ error() }}</p></div>
     }
