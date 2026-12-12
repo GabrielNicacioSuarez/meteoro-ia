@@ -1,3 +1,4 @@
+import { DecimalPipe } from '@angular/common';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -32,7 +33,7 @@ function toLocalInput(date: Date): string {
 
 @Component({
   selector: 'app-report-page',
-  imports: [ReactiveFormsModule, RouterLink, LocationPicker, TrackingTicket, Icon, HeroMap],
+  imports: [ReactiveFormsModule, RouterLink, LocationPicker, TrackingTicket, Icon, HeroMap, DecimalPipe],
   templateUrl: './report-page.html',
 })
 export class ReportPage {
