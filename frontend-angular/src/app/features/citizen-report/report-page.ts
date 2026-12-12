@@ -25,6 +25,11 @@ interface EvidenceSelection {
   previewUrl: string;
 }
 
+interface EvidenceUploadResult {
+  file: File;
+  uploaded: boolean;
+}
+
 /** Formato que espera <input type="datetime-local">, en hora local: 2026-12-11T14:30 */
 function toLocalInput(date: Date): string {
   const pad = (n: number) => String(n).padStart(2, '0');
@@ -164,44 +169,47 @@ export class ReportPage {
   }
 
   private uploadEvidenceThenFinish(response: CreateIncidentResponse): void {
-    const files = this.selectedEvidence().map((item) => item.file);
-    if (!files.length) {
-      this.completeSubmission(response, 0, []);
+    this.uploadSelectedEvidence(response.reportId, (results) => this.completeSubmission(response, results));
+  }
+
+  private uploadSelectedEvidence(
+    reportId: string,
+    completed: (results: EvidenceUploadResult[]) => void,
+  ): void {
+    const selected = this.selectedEvidence();
+    if (!selected.length) {
+      completed([]);
       return;
     }
 
     this.uploadingEvidence.set(true);
-    from(files).pipe(
-      concatMap((file) => this.api.uploadEvidence(response.reportId, file).pipe(
-        map(() => ({ fileName: file.name, uploaded: true })),
-        catchError((error: unknown) => of({
-          fileName: file.name,
-          uploaded: false,
-          reason: typeof error === 'string' ? error : 'No se pudo subir el archivo',
-        })),
+    from(selected).pipe(
+      concatMap(({ file }) => this.api.uploadEvidence(reportId, file).pipe(
+        map(() => ({ file, uploaded: true })),
+        catchError(() => of({ file, uploaded: false })),
       )),
       toArray(),
       takeUntilDestroyed(this.destroyRef),
     ).subscribe((results) => {
-      const uploaded = results.filter((item) => item.uploaded).length;
-      const failed = results.filter((item) => !item.uploaded).map((item) => item.fileName);
       this.uploadingEvidence.set(false);
-      this.completeSubmission(response, uploaded, failed);
+      completed(results);
     });
   }
 
-  private completeSubmission(response: CreateIncidentResponse, uploaded: number, failed: string[]): void {
-    const total = this.selectedEvidence().length;
+  private completeSubmission(response: CreateIncidentResponse, results: EvidenceUploadResult[]): void {
+    const uploaded = results.filter((item) => item.uploaded).length;
+    const failedFiles = results.filter((item) => !item.uploaded).map((item) => item.file);
+    const total = results.length;
     this.submitting.set(false);
     this.result.set(response);
     if (total > 0) {
       this.evidenceUploadSummary.set(
-        failed.length === 0
+        failedFiles.length === 0
           ? `Se adjuntaron correctamente ${uploaded} de ${total} fotografías.`
-          : `El reporte sí se registró. Se adjuntaron ${uploaded} de ${total} fotografías; no se pudieron subir: ${failed.join(', ')}. Puedes informar al equipo al dar seguimiento.`,
+          : `El reporte sí se registró. Se adjuntaron ${uploaded} de ${total} fotografías; quedan ${failedFiles.length} por subir.`,
       );
     }
-    this.clearSelectedEvidence();
+    this.retainFailedEvidence(failedFiles);
     rememberReport({
       code: response.trackingCode,
       createdAt: response.createdAt,
@@ -209,6 +217,33 @@ export class ReportPage {
     });
     clearDraft();
     window.scrollTo({ top: 0 });
+  }
+
+  protected retryEvidenceUpload(): void {
+    const response = this.result();
+    const remaining = this.selectedEvidence();
+    if (!response || !remaining.length || this.uploadingEvidence()) return;
+
+    this.uploadSelectedEvidence(response.reportId, (results) => {
+      const uploadedNow = results.filter((item) => item.uploaded).length;
+      const failedFiles = results.filter((item) => !item.uploaded).map((item) => item.file);
+      this.evidenceUploadSummary.set(
+        failedFiles.length === 0
+          ? 'Todas las fotografías pendientes se adjuntaron correctamente.'
+          : `Se adjuntaron ${uploadedNow} fotografías más. Aún no se pudieron subir: ${failedFiles.map((file) => file.name).join(', ')}.`,
+      );
+      this.retainFailedEvidence(failedFiles);
+    });
+  }
+
+  private retainFailedEvidence(failedFiles: File[]): void {
+    const failed = new Set(failedFiles);
+    const current = this.selectedEvidence();
+    const remaining = current.filter((item) => failed.has(item.file));
+    for (const item of current) {
+      if (!failed.has(item.file)) URL.revokeObjectURL(item.previewUrl);
+    }
+    this.selectedEvidence.set(remaining);
   }
 
   private clearSelectedEvidence(): void {
