@@ -1,0 +1,71 @@
+package pe.cibertec.meteoro.admin;
+
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+import pe.cibertec.meteoro.report.domain.IncidentCategory;
+import pe.cibertec.meteoro.report.domain.IncidentPriority;
+import pe.cibertec.meteoro.report.domain.ReportStatus;
+
+import java.math.BigDecimal;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+public final class AdminDtos {
+
+    private AdminDtos() {
+    }
+
+    public record ReportSummary(
+            UUID id,
+            String trackingCode,
+            ReportStatus status,
+            IncidentCategory category,
+            IncidentPriority priority,
+            String descriptionPreview,
+            Double latitude,
+            Double longitude,
+            OffsetDateTime createdAt
+    ) {
+    }
+
+    public record ReportPage(List<ReportSummary> items, int page, int size, long total, Map<ReportStatus, Long> countsByStatus) {
+    }
+
+    public record HistoryEntry(ReportStatus previousStatus, ReportStatus newStatus, String note, String actor, OffsetDateTime changedAt) {
+    }
+
+    public record ReportDetail(
+            UUID id,
+            String trackingCode,
+            ReportStatus status,
+            String description,
+            OffsetDateTime occurredAt,
+            Double latitude,
+            Double longitude,
+            String addressReference,
+            IncidentCategory suggestedCategory,
+            IncidentCategory confirmedCategory,
+            IncidentPriority suggestedPriority,
+            IncidentPriority confirmedPriority,
+            String aiSummary,
+            BigDecimal aiConfidence,
+            String aiModel,
+            String decisionNotes,
+            String reviewedBy,
+            OffsetDateTime reviewedAt,
+            OffsetDateTime createdAt,
+            List<HistoryEntry> history
+    ) {
+    }
+
+    public record ReviewRequest(
+            @NotNull ReportStatus status,
+            IncidentCategory category,
+            IncidentPriority priority,
+            @Size(max = 1000) String note,
+            @Size(max = 120) String reviewer
+    ) {
+    }
+}

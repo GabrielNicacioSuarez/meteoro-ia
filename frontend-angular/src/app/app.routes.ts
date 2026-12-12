@@ -16,5 +16,10 @@ export const routes: Routes = [
     title: 'Seguir mi reporte · Meteoro IA',
     loadComponent: () => import('./features/tracking/tracking-page').then((m) => m.TrackingPage),
   },
+  {
+    path: 'panel',
+    title: 'Panel de revisión · Meteoro IA',
+    loadComponent: () => import('./features/admin/admin-page').then((m) => m.AdminPage),
+  },
   { path: '**', redirectTo: '' },
 ];

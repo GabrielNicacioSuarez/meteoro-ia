@@ -92,6 +92,13 @@
         </section>
       </div>
 
+      @if (r.publicNote) {
+        <aside class="public-note" aria-label="Mensaje del equipo de atención">
+          <strong><app-icon name="info" /> Mensaje del equipo de atención</strong>
+          <p>{{ r.publicNote }}</p>
+        </aside>
+      }
+
       @if (isRejected(r.status)) {
         <div class="form-error tracking-error">
           <strong>{{ statusLabels.REJECTED.title }}.</strong>

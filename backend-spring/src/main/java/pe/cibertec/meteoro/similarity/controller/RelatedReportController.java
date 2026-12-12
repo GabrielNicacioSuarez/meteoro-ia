@@ -15,7 +15,7 @@ import java.util.UUID;
 
 /**
  * Endpoints administrativos de reportes relacionados.
- * TODO: proteger /admin con autenticación antes de desplegar fuera del entorno local.
+ * Protegidos por AdminAuthFilter (clave ADMIN_API_KEY).
  */
 @RestController
 @RequestMapping("/api/v1/admin/reports")

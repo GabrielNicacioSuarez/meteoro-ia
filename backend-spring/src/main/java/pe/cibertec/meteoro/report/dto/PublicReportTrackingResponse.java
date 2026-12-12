@@ -10,6 +10,7 @@ public record PublicReportTrackingResponse(
         ReportStatus status,
         IncidentCategory category,
         OffsetDateTime createdAt,
-        OffsetDateTime lastUpdatedAt
+        OffsetDateTime lastUpdatedAt,
+        String publicNote
 ) {
 }

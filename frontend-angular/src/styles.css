@@ -392,3 +392,48 @@ input:focus, textarea:focus { border-color: var(--river); outline: none; backgro
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
 }
+
+/* ---------- Panel de revisión ---------- */
+.admin-page { padding-block: 32px 64px; }
+.admin-login { max-width: 420px; margin: 40px auto; padding: 32px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); text-align: center; }
+.admin-login-form { display: grid; gap: 10px; margin-top: 18px; text-align: left; }
+.admin-login-form input, .admin-review input, .admin-review select, .admin-review textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); }
+.admin-review textarea { min-height: 84px; }
+.admin-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 18px; }
+.admin-head .lead { max-width: 62ch; }
+.admin-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+.admin-filters button { display: inline-flex; gap: 8px; align-items: center; padding: 8px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); cursor: pointer; font-weight: 600; }
+.admin-filters button.active { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+.admin-filters .count { min-width: 22px; padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, currentColor 14%, transparent); font-size: 0.78rem; text-align: center; }
+.admin-layout { display: grid; grid-template-columns: 1fr; gap: 22px; align-items: start; }
+.admin-layout.has-detail { grid-template-columns: minmax(300px, 0.9fr) minmax(0, 1.4fr); }
+.admin-list ul { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.admin-row { display: grid; gap: 6px; width: 100%; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--ink); text-align: left; cursor: pointer; }
+.admin-row:hover { border-color: var(--river); }
+.admin-row.selected { border-color: var(--river); box-shadow: 0 0 0 2px color-mix(in srgb, var(--river) 25%, transparent); }
+.admin-row-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.admin-row-meta { color: var(--ink-soft); font-size: 0.84rem; }
+.admin-row-text { font-size: 0.92rem; line-height: 1.45; }
+.admin-pager { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; color: var(--ink-soft); font-size: 0.9rem; }
+.admin-detail { display: grid; gap: 18px; padding: 22px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow: auto; }
+.admin-detail-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.admin-detail-head h2 { margin: 0 0 6px; font-family: var(--font-mono, monospace); }
+.admin-description { margin: 0; line-height: 1.6; white-space: pre-wrap; }
+.admin-map { height: 220px; border-radius: 12px; border: 1px solid var(--line); overflow: hidden; }
+.admin-ai, .admin-related { padding: 14px 16px; border-radius: 12px; background: color-mix(in srgb, var(--river) 8%, var(--surface)); }
+.admin-ai p, .admin-related p { margin: 6px 0 0; }
+.admin-related ul { display: grid; gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; }
+.admin-review { display: grid; gap: 8px; }
+.admin-review h3, .admin-history h3 { margin: 0; }
+.admin-review label { margin-top: 6px; font-weight: 600; font-size: 0.9rem; }
+.admin-review-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.admin-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.admin-history ol { display: grid; gap: 10px; margin: 10px 0 0; padding-left: 18px; }
+.admin-history p { margin: 4px 0 0; }
+.public-note { margin-top: 24px; padding: 16px 20px; border: 1px solid color-mix(in srgb, var(--river) 35%, var(--line)); border-left: 5px solid var(--river); border-radius: 14px; background: color-mix(in srgb, var(--river) 8%, var(--surface)); }
+.public-note p { margin: 6px 0 0; line-height: 1.55; }
+@media (max-width: 960px) {
+  .admin-layout.has-detail { grid-template-columns: 1fr; }
+  .admin-detail { position: static; max-height: none; }
+  .admin-head { flex-direction: column; }
+}

@@ -48,6 +48,7 @@ export interface PublicReportTrackingResponse {
   category: IncidentCategory | null;
   createdAt: string;
   lastUpdatedAt: string;
+  publicNote: string | null;
 }
 
 export interface ApiError {
@@ -56,4 +57,80 @@ export interface ApiError {
   error: string;
   message: string;
   path: string;
+}
+
+export interface AdminReportSummary {
+  id: string;
+  trackingCode: string;
+  status: ReportStatus;
+  category: IncidentCategory | null;
+  priority: IncidentPriority | null;
+  descriptionPreview: string;
+  latitude: number;
+  longitude: number;
+  createdAt: string;
+}
+
+export interface AdminReportPage {
+  items: AdminReportSummary[];
+  page: number;
+  size: number;
+  total: number;
+  countsByStatus: Record<ReportStatus, number>;
+}
+
+export interface AdminHistoryEntry {
+  previousStatus: ReportStatus | null;
+  newStatus: ReportStatus;
+  note: string | null;
+  actor: string | null;
+  changedAt: string;
+}
+
+export interface AdminReportDetail {
+  id: string;
+  trackingCode: string;
+  status: ReportStatus;
+  description: string;
+  occurredAt: string | null;
+  latitude: number;
+  longitude: number;
+  addressReference: string | null;
+  suggestedCategory: IncidentCategory | null;
+  confirmedCategory: IncidentCategory | null;
+  suggestedPriority: IncidentPriority | null;
+  confirmedPriority: IncidentPriority | null;
+  aiSummary: string | null;
+  aiConfidence: number | null;
+  aiModel: string | null;
+  decisionNotes: string | null;
+  reviewedBy: string | null;
+  reviewedAt: string | null;
+  createdAt: string;
+  history: AdminHistoryEntry[];
+}
+
+export interface RelatedReportItem {
+  reportId: string;
+  status: ReportStatus;
+  category: IncidentCategory | null;
+  descriptionPreview: string;
+  occurredAt: string | null;
+  distanceMeters: number;
+  hoursApart: number;
+  semanticSimilarity: number;
+  score: number;
+}
+
+export interface RelatedReportsResponse {
+  reportId: string;
+  relatedReports: RelatedReportItem[];
+}
+
+export interface ReviewRequest {
+  status: ReportStatus;
+  category: IncidentCategory | null;
+  priority: IncidentPriority | null;
+  note: string | null;
+  reviewer: string | null;
 }

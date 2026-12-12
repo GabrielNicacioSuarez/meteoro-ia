@@ -91,3 +91,13 @@ Más detalles en el [contrato de API](docs/api-contract.md).
 ## Licencia
 
 Pendiente de definir por el equipo.
+
+## Panel de revisión (`/panel`)
+
+El equipo que atiende los reportes entra en `http://localhost:4200/panel`. Para activarlo, define la clave **solo en tu equipo** antes de iniciar el backend (no la subas al repositorio):
+
+```powershell
+$env:ADMIN_API_KEY = "una-clave-larga-y-propia"
+```
+
+Sin `ADMIN_API_KEY` los endpoints `/api/v1/admin/**` responden 503 (deshabilitados). Desde el panel se confirma la categoría y la prioridad, se cambia el estado y se escribe un mensaje que el ciudadano ve en su seguimiento.
