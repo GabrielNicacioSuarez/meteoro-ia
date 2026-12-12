@@ -106,7 +106,7 @@ public class PublicReportRateLimitFilter extends OncePerRequestFilter {
         response.setHeader("Cache-Control", "no-store");
         response.setContentType("application/json;charset=UTF-8");
         response.getWriter().write(
-                "{"status":429,"message":"Se alcanzó el límite de reportes. Intenta nuevamente más tarde."}"
+                "{\"status\":429,\"message\":\"Se alcanzó el límite de reportes. Intenta nuevamente más tarde.\"}"
         );
     }
 
