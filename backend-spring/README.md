@@ -97,13 +97,14 @@ Devuelve el código, estado, categoría disponible y fechas. No expone descripci
 - Clasificación orientativa con Qwen3.
 - Embeddings con BGE-M3 y sugerencia de reportes relacionados por texto, distancia y tiempo.
 - Panel administrativo para listar, revisar y actualizar el estado de los reportes.
+- Mapa administrativo con hasta 500 marcadores por consulta y filtros por estado y categoría.
 - Historial de cambios de estado.
 
 La carga de fotografías todavía no está conectada a un endpoint de almacenamiento.
 
 ## Endpoints administrativos
 
-Todos los endpoints `/api/v1/admin/**` requieren el encabezado `X-Admin-Key`. La clave se configura con `ADMIN_API_KEY` en el entorno del backend. El panel Angular en `/panel` realiza esta comprobación y mantiene la clave solo en `sessionStorage` durante la pestaña.
+Todos los endpoints `/api/v1/admin/**` requieren el encabezado `X-Admin-Key`. La clave se configura con `ADMIN_API_KEY` en el entorno del backend. El panel Angular en `/panel` realiza esta comprobación y mantiene la clave solo en `sessionStorage` durante la pestaña. El endpoint `GET /api/v1/admin/reports/map` devuelve únicamente metadatos de mapa y coordenadas para el panel autenticado; limita cada respuesta a 500 puntos y admite filtros `status` y `category`.
 
 ## Seguridad
 
