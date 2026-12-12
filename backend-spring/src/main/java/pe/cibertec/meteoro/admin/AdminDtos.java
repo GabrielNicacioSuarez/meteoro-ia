@@ -53,6 +53,7 @@ public final class AdminDtos {
             BigDecimal aiConfidence,
             String aiModel,
             String decisionNotes,
+            String publicMessage,
             String reviewedBy,
             OffsetDateTime reviewedAt,
             OffsetDateTime createdAt,
@@ -64,7 +65,8 @@ public final class AdminDtos {
             @NotNull ReportStatus status,
             IncidentCategory category,
             IncidentPriority priority,
-            @Size(max = 1000) String note,
+            @Size(max = 1000) String publicMessage,
+            @Size(max = 1000) String internalNote,
             @Size(max = 120) String reviewer
     ) {
     }
