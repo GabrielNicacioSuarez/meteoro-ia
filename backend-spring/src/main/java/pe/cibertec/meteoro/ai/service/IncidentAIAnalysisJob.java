@@ -2,7 +2,6 @@ package pe.cibertec.meteoro.ai.service;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import pe.cibertec.meteoro.ai.dto.IncidentAIClassification;
 import pe.cibertec.meteoro.report.domain.IncidentReport;
@@ -35,19 +34,19 @@ public class IncidentAIAnalysisJob {
         this.relatedReportService = relatedReportService;
     }
 
-    @Async("incidentAiExecutor")
-    public void analyze(UUID reportId) {
+    public boolean analyzeNow(UUID reportId) {
         IncidentReport report = repository.findById(reportId).orElse(null);
         if (report == null) {
             log.warn("Se omitió el análisis: el reporte {} ya no existe", reportId);
-            return;
+            return false;
         }
 
-        classify(report);
-        index(report);
+        boolean classified = classify(report);
+        boolean indexed = index(report);
+        return classified && indexed;
     }
 
-    private void classify(IncidentReport report) {
+    private boolean classify(IncidentReport report) {
         try {
             IncidentAIClassification classification = incidentAIService.classify(report.getDescription());
             report.applyAiClassification(
@@ -58,24 +57,28 @@ public class IncidentAIAnalysisJob {
                     incidentAIService.modelName()
             );
             repository.save(report);
+            return true;
         } catch (Exception exception) {
             log.warn(
                     "No se pudo clasificar el reporte {} con Ollama. Se conserva su estado actual: {}",
                     report.getId(),
                     exception.getMessage()
             );
+            return false;
         }
     }
 
-    private void index(IncidentReport report) {
+    private boolean index(IncidentReport report) {
         try {
             relatedReportService.indexReport(report.getId(), report.getDescription());
+            return true;
         } catch (Exception exception) {
             log.warn(
                     "No se pudo generar el embedding del reporte {}. Se podrá reintentar mediante backfill: {}",
                     report.getId(),
                     exception.getMessage()
             );
+            return false;
         }
     }
 }

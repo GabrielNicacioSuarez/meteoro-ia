@@ -14,7 +14,7 @@ API REST de reportes ciudadanos construida con Java 25 y Spring Boot 4.2.0.
 1. En PostgreSQL, crea una base de datos llamada `meteoro_ia`.
 2. Conéctate a esa base desde DBeaver.
 3. Abre y ejecuta el archivo `database/schema.sql` del repositorio.
-4. Configura `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` y `ADMIN_API_KEY`. Si ya existía la base, aplica también las migraciones pendientes: `002_report_embeddings.sql` y `003_public_private_notes.sql`.
+4. Configura `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` y `ADMIN_API_KEY`. Si ya existía la base, aplica también las migraciones pendientes: `002_report_embeddings.sql`, `003_public_private_notes.sql` y `004_persistent_ai_jobs.sql`.
 
 El backend utiliza `ddl-auto: validate`: valida que el esquema exista, pero no crea ni modifica automáticamente las tablas.
 
@@ -49,7 +49,7 @@ El backend se conecta al servicio local de Ollama mediante estas variables opcio
 - `OLLAMA_CHAT_MODEL`: por defecto `qwen3:4b`.
 - `OLLAMA_EMBEDDING_MODEL`: por defecto `bge-m3`.
 - `ADMIN_API_KEY`: clave compartida del panel `/panel`. Si está vacía, los endpoints administrativos responden `503` y quedan deshabilitados.
-- `EVIDENCE_STORAGE_DIR`: carpeta absoluta para almacenar fotografías. Por defecto `~/meteoro-evidence`; debe estar fuera del repositorio y con permisos limitados al usuario del backend.
+- `AI_QUEUE_POLL_MS`: intervalo de consulta de la cola de IA en milisegundos (por defecto `2000`).\n- `EVIDENCE_STORAGE_DIR`: carpeta absoluta para almacenar fotografías. Por defecto `~/meteoro-evidence`; debe estar fuera del repositorio y con permisos limitados al usuario del backend.
 - `PUBLIC_REPORT_RATE_LIMIT_MAX`: solicitudes de creación permitidas por IP en cada ventana (por defecto `10`).
 - `PUBLIC_REPORT_RATE_LIMIT_WINDOW_SECONDS`: duración de la ventana en segundos (por defecto `60`).
 
@@ -62,7 +62,7 @@ Invoke-RestMethod http://localhost:11434/api/tags
 
 Al registrar un reporte, el backend lo guarda y devuelve el código de seguimiento sin esperar a Ollama. El análisis de Qwen3 y la generación del embedding con BGE-M3 se ejecutan en segundo plano. Mientras se procesa, el estado permanece en `RECEIVED`; cuando Qwen devuelve una clasificación válida, se guardan categoría, prioridad orientativa, resumen, confianza reportada por el modelo y nombre del modelo, y el estado pasa a `AI_ANALYZED`.
 
-El ejecutor de IA usa un grupo acotado de 2 a 4 hilos y una cola de hasta 100 tareas para evitar consumo ilimitado de memoria. Cuando la cola está llena, aplica backpressure ejecutando la tarea en el hilo solicitante. Los fallos de Qwen y BGE-M3 se registran por separado: no eliminan el reporte. Si BGE-M3 falla, se puede reintentar con el endpoint administrativo de backfill. Si Qwen falla, el reporte permanece en `RECEIVED` y debe reintentarse mediante una futura cola de reintentos o una acción administrativa.
+La tarea se registra en `incident_ai_jobs` dentro de la misma transacción que el reporte. Un trabajador consulta la cola periódicamente y reclama cada trabajo mediante `FOR UPDATE SKIP LOCKED`, evitando que dos instancias procesen la misma fila. Los errores de Qwen3 o BGE-M3 programan hasta cinco intentos con espera exponencial (15, 30, 60, 120 y 240 segundos). Si un proceso cae mientras trabaja, otro trabajador puede recuperar el trabajo cuando su bloqueo supera diez minutos. Los trabajos que agotan los intentos quedan en estado `DEAD` para inspección y recuperación operativa.
 
 ## Endpoints implementados
 

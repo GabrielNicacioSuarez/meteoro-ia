@@ -16,6 +16,8 @@ import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class IncidentAIAnalysisJobTest {
 
@@ -47,7 +49,7 @@ class IncidentAIAnalysisJobTest {
         when(repository.save(any(IncidentReport.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(relatedReportService.indexReport(id, report.getDescription())).thenReturn(new double[]{0.1, 0.2});
 
-        job.analyze(id);
+        assertTrue(job.analyzeNow(id));
 
         verify(repository).save(report);
         verify(relatedReportService).indexReport(id, report.getDescription());
@@ -55,13 +57,13 @@ class IncidentAIAnalysisJobTest {
 
     @Test
     void keepsReportAndStillAttemptsEmbeddingWhenAiFails() {
-        UUID id = UUID.randomUUID();
         IncidentReport report = report();
+        UUID id = report.getId();
         when(repository.findById(id)).thenReturn(Optional.of(report));
         when(aiService.classify(report.getDescription())).thenThrow(new IllegalStateException("Ollama offline"));
         when(relatedReportService.indexReport(id, report.getDescription())).thenReturn(new double[]{0.1, 0.2});
 
-        job.analyze(id);
+        assertFalse(job.analyzeNow(id));
 
         verify(repository, never()).save(any(IncidentReport.class));
         verify(relatedReportService).indexReport(id, report.getDescription());
@@ -72,7 +74,7 @@ class IncidentAIAnalysisJobTest {
         UUID id = UUID.randomUUID();
         when(repository.findById(id)).thenReturn(Optional.empty());
 
-        job.analyze(id);
+        assertFalse(job.analyzeNow(id));
 
         verifyNoInteractions(aiService, relatedReportService);
     }
