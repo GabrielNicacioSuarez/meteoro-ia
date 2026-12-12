@@ -54,7 +54,8 @@ export class AdminPage {
 
   protected keyInput = '';
   protected reviewer = '';
-  protected note = '';
+  protected publicMessage = '';
+  protected internalNote = '';
   protected categoryChoice: IncidentCategory | '' = '';
   protected priorityChoice: IncidentPriority | '' = '';
 
@@ -180,7 +181,8 @@ export class AdminPage {
         status,
         category: this.categoryChoice || null,
         priority: this.priorityChoice || null,
-        note: this.note.trim() || null,
+        publicMessage: this.publicMessage.trim() || null,
+        internalNote: this.internalNote.trim() || null,
         reviewer: this.reviewer.trim() || null,
       })
       .subscribe({
@@ -205,7 +207,8 @@ export class AdminPage {
     this.selected.set(detail);
     this.categoryChoice = detail.confirmedCategory ?? detail.suggestedCategory ?? '';
     this.priorityChoice = detail.confirmedPriority ?? detail.suggestedPriority ?? '';
-    this.note = detail.decisionNotes ?? '';
+    this.internalNote = detail.decisionNotes ?? '';
+    this.publicMessage = detail.publicMessage ?? '';
     this.reviewer = detail.reviewedBy ?? this.reviewer;
   }
 }
