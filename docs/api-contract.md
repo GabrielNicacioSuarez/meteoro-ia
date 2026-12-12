@@ -119,9 +119,32 @@ Devuelve descripción, ubicación, historial, análisis de IA y decisiones human
 
 ## 6. Consultar reportes para mapa
 
-`GET /api/v1/admin/reports/map?south=-8.15&west=-79.10&north=-8.00&east=-78.95`
+`GET /api/v1/admin/reports/map?status=IN_PROGRESS&category=FLOODING`
 
-Devuelve solo los campos necesarios para los marcadores del mapa y respeta los permisos del usuario.
+**Implementado.** Requiere el encabezado `X-Admin-Key`. Los parámetros `status` y `category` son opcionales. El endpoint devuelve como máximo 500 puntos ordenados por fecha de registro descendente y agrega `total` y `truncated` para indicar si existen más resultados. La categoría aplicada al filtro es la confirmada, o la sugerida por IA cuando aún no se ha confirmado.
+
+Response — `200 OK`:
+
+```json
+{
+  "items": [
+    {
+      "id": "uuid",
+      "trackingCode": "codigo-no-secuencial",
+      "status": "IN_PROGRESS",
+      "category": "FLOODING",
+      "priority": "HIGH",
+      "latitude": -8.0800,
+      "longitude": -79.0500,
+      "createdAt": "2026-12-12T18:00:00Z"
+    }
+  ],
+  "total": 1,
+  "truncated": false
+}
+```
+
+No devuelve descripción, dirección de referencia, notas públicas/privadas, evidencias ni datos de contacto. Las coordenadas exactas están disponibles solo al personal con la clave administrativa; nunca deben añadirse al endpoint público de seguimiento.
 
 ## 6.1. Consultar reportes posiblemente relacionados
 
