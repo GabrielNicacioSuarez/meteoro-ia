@@ -24,6 +24,7 @@ CREATE TABLE IF NOT EXISTS incident_reports (
     ai_model VARCHAR(120),
 
     decision_notes TEXT,
+    public_message TEXT,
     reviewed_by VARCHAR(120),
     reviewed_at TIMESTAMPTZ,
 
