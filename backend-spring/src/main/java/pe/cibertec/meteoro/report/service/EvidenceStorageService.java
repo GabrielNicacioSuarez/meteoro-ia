@@ -126,7 +126,9 @@ public class EvidenceStorageService {
     private void jdbcLockReport(UUID reportId) {
         // El bloqueo de fila mantiene el límite de cinco archivos incluso con dos solicitudes paralelas.
         // SELECT FOR UPDATE debe ejecutarse dentro de la transacción de store().
-        reports.lockExistingReport(reportId);
+        if (reports.lockExistingReport(reportId).isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No existe el reporte al que intentas adjuntar la imagen.");
+        }
     }
 
     private String validateAndDetectImage(byte[] bytes) {
