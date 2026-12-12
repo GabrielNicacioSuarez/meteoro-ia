@@ -4,6 +4,7 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
@@ -35,6 +36,7 @@ public class PublicReportRateLimitFilter extends OncePerRequestFilter {
     private final ConcurrentHashMap<String, ClientWindow> clients = new ConcurrentHashMap<>();
     private volatile long lastCleanupNanos = Long.MIN_VALUE;
 
+    @Autowired
     public PublicReportRateLimitFilter(
             @Value("${app.public-report-rate-limit.max-requests:10}") int maxRequests,
             @Value("${app.public-report-rate-limit.window-seconds:60}") long windowSeconds
