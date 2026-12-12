@@ -34,8 +34,8 @@ class IncidentAIAnalysisJobTest {
 
     @Test
     void savesAiClassificationAndIndexesEmbedding() {
-        UUID id = UUID.randomUUID();
         IncidentReport report = report();
+        UUID id = report.getId();
         when(repository.findById(id)).thenReturn(Optional.of(report));
         when(aiService.classify(report.getDescription())).thenReturn(new IncidentAIClassification(
                 IncidentCategory.FLOODING,
