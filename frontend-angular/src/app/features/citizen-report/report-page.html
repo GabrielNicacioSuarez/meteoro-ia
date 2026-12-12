@@ -6,7 +6,7 @@
           <span class="success-icon" aria-hidden="true"><app-icon name="check" /></span>
           <div>
             <h1 id="done-title">Tu reporte fue enviado</h1>
-            <p>Gracias por ayudar a mantener informada a tu comunidad.</p>
+            <p>Gracias por ayudar a mantener informada a tu comunidad. Ya puedes consultar tu código de seguimiento.</p>
           </div>
         </div>
 
@@ -42,13 +42,17 @@
           <span class="section-icon" aria-hidden="true"><app-icon name="sparkles" /></span>
           <div>
             <h2 id="analysis-title">Análisis automático</h2>
-            <p class="section-subtitle">Una primera lectura para agilizar la revisión.</p>
+            <p class="section-subtitle">El análisis se realiza en segundo plano para no retrasar tu reporte.</p>
           </div>
         </div>
         <dl class="summary summary-grid">
           <div>
             <dt>Tipo de incidencia sugerido</dt>
-            <dd>{{ categoryLabel(r.suggestedCategory) }}</dd>
+            @if (r.suggestedCategory) {
+              <dd>{{ categoryLabel(r.suggestedCategory) }}</dd>
+            } @else {
+              <dd>En espera de análisis</dd>
+            }
           </div>
           @if (r.suggestedPriority) {
             <div>
@@ -70,6 +74,9 @@
             <strong>{{ relatedText(r.relatedReportsCount ?? 0) }}</strong>
             Detectamos incidencias con descripción, ubicación y fecha similares. Un responsable las revisará; esto no significa que estén confirmadas.
           </p>
+        }
+        @if (!r.aiSummary) {
+          <p class="related-note" role="status">Tu reporte ya está registrado. Estamos procesando la clasificación y los reportes similares; vuelve a consultar el seguimiento en unos momentos.</p>
         }
         <p class="ai-disclaimer">
           La categoría y la prioridad son sugerencias automáticas. Siempre las revisa un responsable.
@@ -215,7 +222,7 @@
             <app-icon name="arrowRight" />
           </button>
           @if (submitting()) {
-            <p class="help" aria-live="polite">Puede tardar unos segundos mientras se clasifica.</p>
+            <p class="help" aria-live="polite">Estamos registrando tu reporte y preparando el análisis. Recibirás tu código en cuanto se guarde.</p>
           }
         </div>
       </div>
