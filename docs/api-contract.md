@@ -72,20 +72,29 @@ El código de seguimiento debe ser difícil de adivinar. Si el análisis de IA n
 
 - Content-Type: `multipart/form-data`.
 - Campo: `file`.
-- El backend valida tipo y tamaño, almacena el archivo fuera del repositorio y registra su referencia.
-- No se aceptan ejecutables ni formatos no permitidos.
+- El backend valida la firma real y decodifica la imagen; no confía en la extensión ni en el `Content-Type` del navegador.
+- Formatos aceptados: JPEG y PNG; máximo 5 archivos por reporte, 5 MB por archivo y 20 megapíxeles por imagen.
+- Se normalizan los píxeles para eliminar metadatos EXIF antes del almacenamiento.
+- Los archivos se guardan fuera del repositorio en `~/meteoro-evidence` por defecto (configurable con `EVIDENCE_STORAGE_DIR`).
 
 Response — `201 Created`:
 
 ```json
 {
-  "evidenceId": "uuid",
-  "reportId": "uuid",
-  "uploadedAt": "2026-12-09T18:02:00Z"
+  "id": "uuid",
+  "originalFilename": "inundacion-calle.png",
+  "contentType": "image/png",
+  "uploadedAt": "2026-12-12T18:02:00Z"
 }
 ```
 
-Los límites de tamaño y formatos permitidos se definirán al configurar el almacenamiento.
+El reporte debe existir y el máximo de 5 evidencias se comprueba bajo bloqueo de la fila del reporte para evitar cargas concurrentes por encima del límite. La ruta pública solo permite escribir una imagen; la lectura está reservada a administración.
+
+### Consultar una evidencia desde administración
+
+`GET /api/v1/admin/reports/{reportId}/evidence/{evidenceId}/content`
+
+Requiere el encabezado `X-Admin-Key`. Devuelve el contenido JPEG o PNG con `Cache-Control: no-store` y `X-Content-Type-Options: nosniff`. Los metadatos aparecen en el detalle administrativo del reporte. La consulta pública de seguimiento nunca devuelve rutas ni contenido de fotografías.
 
 ## 3. Consultar estado público
 
