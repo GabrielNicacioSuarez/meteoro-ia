@@ -113,7 +113,7 @@ export class ReportPage {
         continue;
       }
       const typeAllowed = file.type === 'image/jpeg' || file.type === 'image/png'
-        || (!file.type && /\\.(jpe?g|png)$/i.test(file.name));
+        || (!file.type && /\.(jpe?g|png)$/i.test(file.name));
       if (!typeAllowed) {
         rejected.push(file.name + ' (solo JPG o PNG)');
         continue;
