@@ -55,8 +55,15 @@ public class PublicReportRateLimitFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return !"POST".equalsIgnoreCase(request.getMethod())
-                || !REPORT_PATH.equals(request.getRequestURI());
+        if (!"POST".equalsIgnoreCase(request.getMethod())) {
+            return true;
+        }
+        String path = request.getRequestURI();
+        boolean createReport = REPORT_PATH.equals(path);
+        boolean uploadEvidence = path.matches(
+                "^/api/v1/reports/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/evidence$"
+        );
+        return !createReport && !uploadEvidence;
     }
 
     @Override

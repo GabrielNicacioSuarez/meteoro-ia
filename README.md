@@ -56,7 +56,8 @@ Backend funcional en local:
 - [x] Embeddings con BGE-M3 (`bge-m3`) vía Ollama y sugerencia de reportes relacionados por texto, distancia y tiempo.
 - [x] Frontend Angular responsive: reporte con mapa (Leaflet) y seguimiento por código. Ver [frontend-angular/README.md](frontend-angular/README.md).
 - [x] Panel de revisión en `/panel`, protegido mediante `ADMIN_API_KEY` compartida.
-- [ ] Carga de fotografías de evidencia.
+- [x] Mapa administrativo de incidencias con filtros por estado y categoría; las coordenadas exactas solo se entregan a endpoints protegidos.
+- [x] Carga de hasta 5 fotografías JPG/PNG por reporte, con validación, normalización y consulta exclusiva desde el panel administrativo.
 - [ ] Usuarios, roles y autenticación individual para administración.
 
 ## Ejecución local del backend
@@ -68,7 +69,7 @@ Backend funcional en local:
    ollama pull qwen3:4b
    ollama pull bge-m3
    ```
-3. Configurar `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` y `ADMIN_API_KEY` (ver `backend-spring/.env.example`) antes de iniciar el backend. El registro público tiene un límite inicial de 10 solicitudes por IP cada 60 segundos, configurable con `PUBLIC_REPORT_RATE_LIMIT_MAX` y `PUBLIC_REPORT_RATE_LIMIT_WINDOW_SECONDS`.
+3. Configurar `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `ADMIN_API_KEY` y, opcionalmente, `EVIDENCE_STORAGE_DIR` (ver `backend-spring/.env.example`) antes de iniciar el backend. Si no defines el directorio de evidencias, se utiliza `~/meteoro-evidence`, fuera del repositorio. El registro público tiene un límite inicial de 10 solicitudes por IP cada 60 segundos, configurable con `PUBLIC_REPORT_RATE_LIMIT_MAX` y `PUBLIC_REPORT_RATE_LIMIT_WINDOW_SECONDS`.
 4. Los endpoints administrativos requieren el encabezado `X-Admin-Key`. Para completar embeddings de reportes anteriores:
    ```powershell
    curl.exe -i -H "X-Admin-Key: $env:ADMIN_API_KEY" -X POST "http://localhost:8080/api/v1/admin/reports/embeddings/backfill?limit=50"

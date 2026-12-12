@@ -1,92 +1,39 @@
-# Arquitectura inicial
+# Arquitectura — Meteoro IA
 
-## 1. Propósito
+## Procesamiento de IA
 
-Meteoro IA es el módulo web de reportes ciudadanos para la I Hackatón Cibertec Trujillo — Desafío Legión. Su responsabilidad es recibir, clasificar y facilitar el seguimiento de incidencias relacionadas con lluvias intensas y otros efectos del Fenómeno El Niño.
+El registro ciudadano y la ejecución de modelos están desacoplados mediante una cola durable en PostgreSQL.
 
-El módulo se desarrolla de manera independiente para integrarse posteriormente con los demás componentes mediante API REST.
+1. IncidentReportService.create guarda el reporte y la fila incident_ai_jobs dentro de la misma transacción.
+2. AiJobQueueWorker consulta la cola con el intervalo configurable AI_QUEUE_POLL_MS.
+3. AiJobQueue.claimNext reclama atómicamente un trabajo mediante FOR UPDATE SKIP LOCKED, compatible con más de una instancia del backend.
+4. IncidentAIAnalysisJob ejecuta Qwen3 para clasificar y BGE-M3 para generar el embedding.
+5. Los trabajos exitosos quedan en COMPLETED; los fallidos vuelven a PENDING con espera exponencial y hasta cinco intentos. Los agotados quedan en DEAD.
+6. Si un proceso cae después de reclamar un trabajo, el estado PROCESSING puede recuperarse tras diez minutos.
 
-## 2. Componentes
+La cola conserva los trabajos durante reinicios. La operación de análisis debe ser idempotente: un trabajo puede repetirse si el proceso cae después de completar la IA y antes de marcar la fila como COMPLETED.
 
-| Componente | Tecnología prevista | Responsabilidad |
-|---|---|---|
-| Portal y panel | Angular | Registro ciudadano y gestión administrativa |
-| API principal | Java + Spring Boot | Reglas de negocio, validación, persistencia y API pública |
-| Base de datos | PostgreSQL + PostGIS | Reportes, estados, análisis y coordenadas |
-| Servicio de IA | Servicio HTTP independiente | Clasificación de texto y búsqueda de reportes similares |
-| Mapas | Leaflet + OpenStreetMap | Mostrar incidencias con ubicación disponible |
+## Estados de trabajos
 
-La versión exacta de cada framework y la tecnología interna del servicio de IA se fijarán al configurar el entorno. Se prioriza reutilizar los modelos y la experiencia de IA ya probados por el equipo, sin acoplar el backend a un proveedor concreto.
+- PENDING: esperando turno o reintento.
+- PROCESSING: reclamado por un trabajador.
+- COMPLETED: clasificación y embedding completados.
+- DEAD: agotó los cinco intentos; requiere inspección operativa.
 
-## 3. Flujo principal
+Consulta de inspección:
 
-1. El ciudadano completa un formulario con una descripción y la ubicación de la incidencia.
-2. El backend valida los datos mínimos y registra el reporte con estado `RECEIVED`.
-3. El backend solicita un análisis al servicio de IA.
-4. La IA devuelve una categoría sugerida, prioridad orientativa, resumen, nivel de confianza del modelo y posibles reportes relacionados.
-5. El backend guarda el resultado y actualiza el estado a `AI_ANALYZED`.
-6. Un administrador revisa la evidencia y puede confirmar o corregir categoría y prioridad.
-7. El administrador actualiza el seguimiento hasta que la incidencia se resuelva.
+```sql
+SELECT report_id, status, attempts, available_at, last_error, updated_at
+FROM incident_ai_jobs
+WHERE status IN ('PENDING', 'DEAD')
+ORDER BY updated_at DESC;
+```
 
-El análisis de IA puede ejecutarse de forma asíncrona para que una demora del modelo no impida registrar el reporte. Mientras se procesa, el ciudadano recibe un código de seguimiento.
+Para reencolar manualmente un trabajo DEAD después de resolver la causa:
 
-## 4. Categorías iniciales
-
-- `FLOODING`: inundación o aniego.
-- `LANDSLIDE`: huaico o deslizamiento.
-- `SEWER_OVERFLOW`: desborde o colapso de desagüe.
-- `ROAD_BLOCKED`: vía bloqueada.
-- `INFRASTRUCTURE_DAMAGE`: infraestructura dañada.
-- `PUBLIC_SERVICES_AFFECTED`: servicio público afectado.
-- `OTHER`: otra incidencia.
-
-El catálogo es inicial y puede ajustarse con el mentor y el equipo, procurando mantener los mismos códigos en frontend, backend e IA.
-
-## 5. Prioridad orientativa
-
-- `LOW`
-- `MEDIUM`
-- `HIGH`
-- `CRITICAL`
-
-La prioridad generada por IA es una recomendación para organizar la revisión, no una evaluación oficial del riesgo ni una instrucción de evacuación. Los reportes con posible peligro inmediato deben derivarse a los canales oficiales de emergencia. La clasificación requiere revisión humana.
-
-## 6. Estados del reporte
-
-- `RECEIVED`: reporte registrado.
-- `AI_ANALYZED`: análisis automático disponible.
-- `UNDER_REVIEW`: pendiente de revisión administrativa.
-- `VERIFIED`: incidencia verificada por un responsable.
-- `IN_PROGRESS`: atención o seguimiento en curso.
-- `RESOLVED`: incidencia marcada como resuelta.
-- `REJECTED`: reporte descartado por un responsable, indicando motivo.
-
-Los cambios de estado deben conservar un historial.
-
-## 7. Detección de reportes similares
-
-La similitud semántica se utiliza para sugerir reportes que podrían describir el mismo evento. La comparación debe considerar también proximidad geográfica y tiempo. Nunca se elimina ni se oculta automáticamente un reporte por parecer duplicado: puede contener evidencia adicional o describir una afectación distinta.
-
-## 8. Datos geográficos y evidencias
-
-- Las coordenadas se reciben en WGS84 (latitud y longitud).
-- PostGIS permite consultas geográficas y visualización de reportes en un mapa.
-- Las fotografías se guardan en almacenamiento de archivos; la base de datos conserva una referencia, metadatos y vínculo con el reporte.
-- No se deben subir fotografías privadas ni datos personales al repositorio Git.
-
-## 9. Integración con otros módulos
-
-Los demás equipos consumirán los endpoints documentados en [api-contract.md](api-contract.md). No deben consultar directamente nuestras tablas ni depender de clases internas de Spring Boot.
-
-Los contratos se versionan bajo `/api/v1`. Los cambios incompatibles requerirán una nueva versión o un periodo de compatibilidad.
-
-## 10. Consideraciones de calidad
-
-- Diseño responsive para celulares y computadoras.
-- Formularios breves y mensajes claros.
-- Manejo de errores de red y reintentos controlados.
-- No depender de que la IA responda para aceptar un reporte.
-- Validación de archivos y campos de entrada.
-- Acceso administrativo protegido.
-- Minimización de datos personales.
-- Registro de quién valida o modifica una incidencia.
+```sql
+UPDATE incident_ai_jobs
+SET status = 'PENDING', attempts = 0, available_at = NOW(),
+    locked_at = NULL, last_error = NULL, updated_at = NOW()
+WHERE report_id = 'UUID-DEL-REPORTE' AND status = 'DEAD';
+```

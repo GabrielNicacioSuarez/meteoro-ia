@@ -1,15 +1,11 @@
 package pe.cibertec.meteoro.report.service;
 
-import pe.cibertec.meteoro.ai.dto.IncidentAIClassification;
-import pe.cibertec.meteoro.ai.service.IncidentAIService;
+import pe.cibertec.meteoro.ai.queue.AiJobQueue;
 import pe.cibertec.meteoro.report.domain.IncidentReport;
 import pe.cibertec.meteoro.report.dto.CreateIncidentRequest;
 import pe.cibertec.meteoro.report.dto.CreateIncidentResponse;
 import pe.cibertec.meteoro.report.dto.PublicReportTrackingResponse;
 import pe.cibertec.meteoro.report.repository.IncidentReportRepository;
-import pe.cibertec.meteoro.similarity.service.RelatedReportService;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,30 +14,26 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 public class IncidentReportService {
 
-    private static final Logger log = LoggerFactory.getLogger(IncidentReportService.class);
-
     private final IncidentReportRepository repository;
     private final TrackingCodeGenerator trackingCodeGenerator;
-    private final IncidentAIService incidentAIService;
-    private final RelatedReportService relatedReportService;
+    private final AiJobQueue aiJobQueue;
 
     public IncidentReportService(
             IncidentReportRepository repository,
             TrackingCodeGenerator trackingCodeGenerator,
-            IncidentAIService incidentAIService,
-            RelatedReportService relatedReportService
+            AiJobQueue aiJobQueue
     ) {
         this.repository = repository;
         this.trackingCodeGenerator = trackingCodeGenerator;
-        this.incidentAIService = incidentAIService;
-        this.relatedReportService = relatedReportService;
+        this.aiJobQueue = aiJobQueue;
     }
 
     /**
-     * Sin @Transactional a propósito: cada save() confirma su propia transacción.
-     * Así el reporte queda guardado antes de llamar a Ollama, no se mantiene abierta
-     * una conexión a la base durante la inferencia y un fallo de IA no revierte el registro.
+     * Persiste el reporte antes de encolar el análisis. El POST no espera a Ollama:
+     * el ciudadano recibe inmediatamente su código y puede consultar el estado.
+     * La tarea asíncrona vuelve a cargar la entidad en su propio contexto de persistencia.
      */
+    @Transactional
     public CreateIncidentResponse create(CreateIncidentRequest request) {
         IncidentReport report = new IncidentReport(
                 trackingCodeGenerator.generate(),
@@ -54,32 +46,9 @@ public class IncidentReportService {
 
         IncidentReport saved = repository.save(report);
 
-        // The report is persisted even if the local AI service is unavailable.
-        // For the hackathon prototype the analysis is synchronous; it can be moved
-        // to a background task once the end-to-end flow has been validated.
-        IncidentAIClassification classification = null;
-        try {
-            classification = incidentAIService.classify(saved.getDescription());
-        } catch (Exception exception) {
-            log.warn(
-                    "No se pudo clasificar el reporte {} con Ollama. El reporte queda en RECEIVED: {}",
-                    saved.getId(),
-                    exception.getMessage()
-            );
-        }
-
-        if (classification != null) {
-            saved.applyAiClassification(
-                    classification.category(),
-                    classification.priority(),
-                    classification.summary(),
-                    classification.confidence(),
-                    incidentAIService.modelName()
-            );
-            saved = repository.save(saved);
-        }
-
-        Integer relatedReportsCount = indexAndCountRelated(saved);
+        // La fila de la cola se confirma junto con el reporte: no hay ventana
+        // en la que se guarde la incidencia pero se pierda el trabajo pendiente.
+        aiJobQueue.enqueue(saved.getId());
 
         return new CreateIncidentResponse(
                 saved.getId(),
@@ -90,26 +59,8 @@ public class IncidentReportService {
                 saved.getAiSummary(),
                 saved.getAiConfidence(),
                 saved.getCreatedAt(),
-                relatedReportsCount
+                null
         );
-    }
-
-    /**
-     * Genera el embedding con BGE-M3 y cuenta posibles reportes relacionados.
-     * Devuelve null si el servicio de embeddings no está disponible; el reporte se conserva igual.
-     */
-    private Integer indexAndCountRelated(IncidentReport report) {
-        try {
-            double[] vector = relatedReportService.indexReport(report.getId(), report.getDescription());
-            return relatedReportService.findRelated(report.getId(), vector).size();
-        } catch (Exception exception) {
-            log.warn(
-                    "No se pudo generar el embedding del reporte {}. Se podrá generar luego con el backfill: {}",
-                    report.getId(),
-                    exception.getMessage()
-            );
-            return null;
-        }
     }
 
     @Transactional(readOnly = true)
@@ -131,9 +82,6 @@ public class IncidentReportService {
     }
 
     private String normalizeOptionalText(String value) {
-        if (value == null || value.isBlank()) {
-            return null;
-        }
-        return value.trim();
+        return value == null || value.isBlank() ? null : value.trim();
     }
 }

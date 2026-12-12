@@ -52,19 +52,19 @@ Response — `201 Created`:
 {
   "reportId": "uuid",
   "trackingCode": "codigo-no-secuencial",
-  "status": "AI_ANALYZED",
-  "suggestedCategory": "FLOODING",
-  "suggestedPriority": "MEDIUM",
-  "aiSummary": "Posible acumulación de agua por lluvias.",
-  "aiConfidence": 0.86,
+  "status": "RECEIVED",
+  "suggestedCategory": null,
+  "suggestedPriority": null,
+  "aiSummary": null,
+  "aiConfidence": null,
   "createdAt": "2026-12-09T18:00:00Z",
-  "relatedReportsCount": 1
+  "relatedReportsCount": null
 }
 ```
 
-`relatedReportsCount` indica cuántos reportes cercanos y parecidos se encontraron con BGE-M3 (ver sección 6.1). Es `null` si no se pudo generar el embedding; en ese caso el reporte se registra igual y el embedding se puede generar después con el backfill. La respuesta pública no expone los reportes de otros ciudadanos, solo el conteo.
+`relatedReportsCount` es `null` en la respuesta inicial porque BGE-M3 trabaja en segundo plano. El código de seguimiento se devuelve inmediatamente después de persistir el reporte. Mientras Qwen3 analiza el texto, el estado es `RECEIVED`; si la clasificación es válida, pasa a `AI_ANALYZED`. Si Qwen falla, permanece en `RECEIVED` y el fallo se registra en el backend. BGE-M3 genera el embedding de forma independiente y sus fallos pueden recuperarse mediante backfill. La respuesta pública no expone reportes de otros ciudadanos, solo el conteo cuando esté disponible en una futura consulta administrativa.
 
-El código de seguimiento debe ser difícil de adivinar. Si el análisis de IA no está disponible o falla su validación, el reporte se conserva en estado `RECEIVED` y los campos de clasificación quedan en `null`. La llamada a IA es síncrona en esta primera versión. La creación está limitada por IP: por defecto 10 solicitudes por ventana de 60 segundos. Al superar el límite responde `429 Too Many Requests` con `Retry-After`. Este límite vive en memoria de cada instancia; para varias instancias debe moverse a un gateway o almacén compartido. La consulta pública asociada solo devuelve información no sensible.
+El código de seguimiento debe ser difícil de adivinar. La creación está limitada por IP: por defecto 10 solicitudes por ventana de 60 segundos. Al superar el límite responde `429 Too Many Requests` con `Retry-After`. Este límite vive en memoria de cada instancia; para varias instancias debe moverse a un gateway o almacén compartido. La consulta pública asociada solo devuelve información no sensible.
 
 ## 2. Adjuntar evidencia
 
@@ -72,20 +72,29 @@ El código de seguimiento debe ser difícil de adivinar. Si el análisis de IA n
 
 - Content-Type: `multipart/form-data`.
 - Campo: `file`.
-- El backend valida tipo y tamaño, almacena el archivo fuera del repositorio y registra su referencia.
-- No se aceptan ejecutables ni formatos no permitidos.
+- El backend valida la firma real y decodifica la imagen; no confía en la extensión ni en el `Content-Type` del navegador.
+- Formatos aceptados: JPEG y PNG; máximo 5 archivos por reporte, 5 MB por archivo y 20 megapíxeles por imagen.
+- Se normalizan los píxeles para eliminar metadatos EXIF antes del almacenamiento.
+- Los archivos se guardan fuera del repositorio en `~/meteoro-evidence` por defecto (configurable con `EVIDENCE_STORAGE_DIR`).
 
 Response — `201 Created`:
 
 ```json
 {
-  "evidenceId": "uuid",
-  "reportId": "uuid",
-  "uploadedAt": "2026-12-09T18:02:00Z"
+  "id": "uuid",
+  "originalFilename": "inundacion-calle.png",
+  "contentType": "image/png",
+  "uploadedAt": "2026-12-12T18:02:00Z"
 }
 ```
 
-Los límites de tamaño y formatos permitidos se definirán al configurar el almacenamiento.
+El reporte debe existir y el máximo de 5 evidencias se comprueba bajo bloqueo de la fila del reporte para evitar cargas concurrentes por encima del límite. La ruta pública solo permite escribir una imagen; la lectura está reservada a administración.
+
+### Consultar una evidencia desde administración
+
+`GET /api/v1/admin/reports/{reportId}/evidence/{evidenceId}/content`
+
+Requiere el encabezado `X-Admin-Key`. Devuelve el contenido JPEG o PNG con `Cache-Control: no-store` y `X-Content-Type-Options: nosniff`. Los metadatos aparecen en el detalle administrativo del reporte. La consulta pública de seguimiento nunca devuelve rutas ni contenido de fotografías.
 
 ## 3. Consultar estado público
 
@@ -119,9 +128,32 @@ Devuelve descripción, ubicación, historial, análisis de IA y decisiones human
 
 ## 6. Consultar reportes para mapa
 
-`GET /api/v1/admin/reports/map?south=-8.15&west=-79.10&north=-8.00&east=-78.95`
+`GET /api/v1/admin/reports/map?status=IN_PROGRESS&category=FLOODING`
 
-Devuelve solo los campos necesarios para los marcadores del mapa y respeta los permisos del usuario.
+**Implementado.** Requiere el encabezado `X-Admin-Key`. Los parámetros `status` y `category` son opcionales. El endpoint devuelve como máximo 500 puntos ordenados por fecha de registro descendente y agrega `total` y `truncated` para indicar si existen más resultados. La categoría aplicada al filtro es la confirmada, o la sugerida por IA cuando aún no se ha confirmado.
+
+Response — `200 OK`:
+
+```json
+{
+  "items": [
+    {
+      "id": "uuid",
+      "trackingCode": "codigo-no-secuencial",
+      "status": "IN_PROGRESS",
+      "category": "FLOODING",
+      "priority": "HIGH",
+      "latitude": -8.0800,
+      "longitude": -79.0500,
+      "createdAt": "2026-12-12T18:00:00Z"
+    }
+  ],
+  "total": 1,
+  "truncated": false
+}
+```
+
+No devuelve descripción, dirección de referencia, notas públicas/privadas, evidencias ni datos de contacto. Las coordenadas exactas están disponibles solo al personal con la clave administrativa; nunca deben añadirse al endpoint público de seguimiento.
 
 ## 6.1. Consultar reportes posiblemente relacionados
 

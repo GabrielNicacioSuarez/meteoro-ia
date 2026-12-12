@@ -43,6 +43,8 @@ Thumbs.db
 # Local uploads and model files
 uploads/
 storage/
+evidence-storage/
+meteoro-evidence/
 models/
 *.gguf
 *.safetensors

@@ -42,6 +42,13 @@ export interface CreateIncidentResponse {
   relatedReportsCount: number | null;
 }
 
+export interface EvidenceMetadata {
+  id: string;
+  originalFilename: string;
+  contentType: 'image/jpeg' | 'image/png';
+  uploadedAt: string;
+}
+
 export interface PublicReportTrackingResponse {
   trackingCode: string;
   status: ReportStatus;
@@ -79,6 +86,24 @@ export interface AdminReportPage {
   countsByStatus: Record<ReportStatus, number>;
 }
 
+/** Ubicación y metadatos no descriptivos para marcadores protegidos del panel. */
+export interface AdminMapReport {
+  id: string;
+  trackingCode: string;
+  status: ReportStatus;
+  category: IncidentCategory | null;
+  priority: IncidentPriority | null;
+  latitude: number;
+  longitude: number;
+  createdAt: string;
+}
+
+export interface AdminMapReports {
+  items: AdminMapReport[];
+  total: number;
+  truncated: boolean;
+}
+
 export interface AdminHistoryEntry {
   previousStatus: ReportStatus | null;
   newStatus: ReportStatus;
@@ -109,6 +134,7 @@ export interface AdminReportDetail {
   reviewedAt: string | null;
   createdAt: string;
   history: AdminHistoryEntry[];
+  evidence: EvidenceMetadata[];
 }
 
 export interface RelatedReportItem {

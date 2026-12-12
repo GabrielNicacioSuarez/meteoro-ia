@@ -6,12 +6,28 @@
           <span class="success-icon" aria-hidden="true"><app-icon name="check" /></span>
           <div>
             <h1 id="done-title">Tu reporte fue enviado</h1>
-            <p>Gracias por ayudar a mantener informada a tu comunidad.</p>
+            <p>Gracias por ayudar a mantener informada a tu comunidad. Ya puedes consultar tu código de seguimiento.</p>
           </div>
         </div>
 
         <p class="lead">Guarda tu código. Lo necesitarás para consultar el avance de tu reporte.</p>
         <app-tracking-ticket [code]="r.trackingCode" />
+        @if (evidenceUploadSummary()) {
+          <p class="evidence-upload-summary" role="status">{{ evidenceUploadSummary() }}</p>
+        }
+        @if (selectedEvidence().length > 0) {
+          <div class="evidence-retry">
+            <p class="help">El reporte está guardado. Quedaron {{ selectedEvidence().length }} fotografías pendientes de adjuntar.</p>
+            <ul>
+              @for (item of selectedEvidence(); track item.previewUrl) {
+                <li>{{ item.file.name }}</li>
+              }
+            </ul>
+            <button type="button" class="btn-secondary btn-sm" (click)="retryEvidenceUpload()" [disabled]="uploadingEvidence()">
+              {{ uploadingEvidence() ? 'Reintentando carga…' : 'Reintentar fotografías pendientes' }}
+            </button>
+          </div>
+        }
 
         <div class="result-actions">
           <a class="btn-primary" [routerLink]="['/seguimiento', r.trackingCode]">
@@ -26,13 +42,17 @@
           <span class="section-icon" aria-hidden="true"><app-icon name="sparkles" /></span>
           <div>
             <h2 id="analysis-title">Análisis automático</h2>
-            <p class="section-subtitle">Una primera lectura para agilizar la revisión.</p>
+            <p class="section-subtitle">El análisis se realiza en segundo plano para no retrasar tu reporte.</p>
           </div>
         </div>
         <dl class="summary summary-grid">
           <div>
             <dt>Tipo de incidencia sugerido</dt>
-            <dd>{{ categoryLabel(r.suggestedCategory) }}</dd>
+            @if (r.suggestedCategory) {
+              <dd>{{ categoryLabel(r.suggestedCategory) }}</dd>
+            } @else {
+              <dd>En espera de análisis</dd>
+            }
           </div>
           @if (r.suggestedPriority) {
             <div>
@@ -54,6 +74,9 @@
             <strong>{{ relatedText(r.relatedReportsCount ?? 0) }}</strong>
             Detectamos incidencias con descripción, ubicación y fecha similares. Un responsable las revisará; esto no significa que estén confirmadas.
           </p>
+        }
+        @if (!r.aiSummary) {
+          <p class="related-note" role="status">Tu reporte ya está registrado. Estamos procesando la clasificación; vuelve a consultar el seguimiento en unos momentos.</p>
         }
         <p class="ai-disclaimer">
           La categoría y la prioridad son sugerencias automáticas. Siempre las revisa un responsable.
@@ -184,6 +207,38 @@
         </fieldset>
       </div>
 
+      <fieldset class="evidence-fieldset">
+        <legend><span class="step">3</span><span>Adjunta fotografías <span class="optional">Opcional</span></span></legend>
+        <label for="evidence-files">Fotografías que ayuden a entender la incidencia</label>
+        <input
+          id="evidence-files"
+          class="evidence-input"
+          type="file"
+          accept="image/jpeg,image/png"
+          multiple
+          (change)="onEvidenceSelected($event)"
+          aria-describedby="evidence-help evidence-error"
+        />
+        <p id="evidence-help" class="help">Puedes seleccionar hasta 5 fotografías JPG o PNG, de máximo 5 MB cada una. Se almacenan junto al reporte y solo el equipo de revisión puede verlas.</p>
+        @if (evidenceError()) {
+          <p id="evidence-error" class="field-error" role="alert">{{ evidenceError() }}</p>
+        }
+        @if (selectedEvidence().length > 0) {
+          <div class="evidence-preview-grid">
+            @for (item of selectedEvidence(); track item.previewUrl; let index = $index) {
+              <figure class="evidence-preview">
+                <img [src]="item.previewUrl" [alt]="'Vista previa de ' + item.file.name" />
+                <figcaption>
+                  <span>{{ item.file.name }} · {{ (item.file.size / 1024 / 1024) | number: '1.1-1' }} MB</span>
+                  <button type="button" class="link-btn" (click)="removeEvidence(index)">Quitar</button>
+                </figcaption>
+              </figure>
+            }
+          </div>
+        }
+        <p class="help">Por privacidad, evita fotografiar rostros, placas, documentos o datos personales que no sean necesarios para informar la incidencia.</p>
+      </fieldset>
+
       @if (errorMessage()) {
         <p class="form-error" role="alert">{{ errorMessage() }}</p>
       }
@@ -195,11 +250,11 @@
         </p>
         <div class="submit-action">
           <button type="submit" class="btn-primary btn-lg" [disabled]="submitting()">
-            {{ submitting() ? 'Enviando reporte…' : 'Enviar reporte' }}
+            {{ submitting() ? (uploadingEvidence() ? 'Subiendo fotografías…' : 'Enviando reporte…') : 'Enviar reporte' }}
             <app-icon name="arrowRight" />
           </button>
           @if (submitting()) {
-            <p class="help" aria-live="polite">Puede tardar unos segundos mientras se clasifica.</p>
+            <p class="help" aria-live="polite">{{ uploadingEvidence() ? 'El reporte ya fue registrado; estamos adjuntando las fotografías.' : 'Estamos registrando tu reporte y preparando el análisis. Recibirás tu código en cuanto se guarde.' }}</p>
           }
         </div>
       </div>

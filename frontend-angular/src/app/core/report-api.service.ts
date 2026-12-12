@@ -19,6 +19,14 @@ export class ReportApiService {
       .pipe(catchError((error) => throwError(() => toUserMessage(error, 'create'))));
   }
 
+  uploadEvidence(reportId: string, file: File): Observable<unknown> {
+    const form = new FormData();
+    form.append('file', file, file.name);
+    return this.http
+      .post(`/api/v1/reports/${encodeURIComponent(reportId)}/evidence`, form)
+      .pipe(catchError((error) => throwError(() => toUserMessage(error, 'create'))));
+  }
+
   getTracking(code: string): Observable<PublicReportTrackingResponse> {
     return this.http
       .get<PublicReportTrackingResponse>(`${this.baseUrl}/public/reports/${encodeURIComponent(code)}`)

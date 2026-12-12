@@ -9,8 +9,10 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import pe.cibertec.meteoro.admin.AdminDtos.*;
 import pe.cibertec.meteoro.report.domain.IncidentReport;
+import pe.cibertec.meteoro.report.domain.IncidentCategory;
 import pe.cibertec.meteoro.report.domain.ReportStatus;
 import pe.cibertec.meteoro.report.repository.IncidentReportRepository;
+import pe.cibertec.meteoro.report.service.EvidenceStorageService;
 
 import java.time.OffsetDateTime;
 import java.util.EnumMap;
@@ -30,10 +32,16 @@ public class AdminReportService {
 
     private final IncidentReportRepository repository;
     private final JdbcTemplate jdbc;
+    private final EvidenceStorageService evidenceStorageService;
 
-    public AdminReportService(IncidentReportRepository repository, JdbcTemplate jdbc) {
+    public AdminReportService(
+            IncidentReportRepository repository,
+            JdbcTemplate jdbc,
+            EvidenceStorageService evidenceStorageService
+    ) {
         this.repository = repository;
         this.jdbc = jdbc;
+        this.evidenceStorageService = evidenceStorageService;
     }
 
     @Transactional(readOnly = true)
@@ -47,6 +55,19 @@ public class AdminReportService {
         }
         List<ReportSummary> items = result.getContent().stream().map(this::summary).toList();
         return new ReportPage(items, result.getNumber(), result.getSize(), result.getTotalElements(), counts);
+    }
+
+    @Transactional(readOnly = true)
+    public MapReports map(ReportStatus status, IncidentCategory category) {
+        int limit = 500;
+        var result = repository.findForMap(status, category,
+                PageRequest.of(0, limit, Sort.by(Sort.Direction.DESC, "createdAt")));
+        List<MapReportItem> items = result.getContent().stream()
+                .map(r -> new MapReportItem(
+                        r.getId(), r.getTrackingCode(), r.getStatus(), r.getDisplayCategory(),
+                        r.getDisplayPriority(), r.getLatitude(), r.getLongitude(), r.getCreatedAt()))
+                .toList();
+        return new MapReports(items, result.getTotalElements(), result.getTotalElements() > items.size());
     }
 
     @Transactional(readOnly = true)
@@ -66,7 +87,8 @@ public class AdminReportService {
                 r.getLatitude(), r.getLongitude(), r.getAddressReference(),
                 r.getSuggestedCategory(), r.getConfirmedCategory(), r.getSuggestedPriority(), r.getConfirmedPriority(),
                 r.getAiSummary(), r.getAiConfidence(), r.getAiModel(),
-                r.getDecisionNotes(), r.getPublicMessage(), r.getReviewedBy(), r.getReviewedAt(), r.getCreatedAt(), history);
+                r.getDecisionNotes(), r.getPublicMessage(), r.getReviewedBy(), r.getReviewedAt(), r.getCreatedAt(), history,
+                evidenceStorageService.listMetadata(id));
     }
 
     @Transactional

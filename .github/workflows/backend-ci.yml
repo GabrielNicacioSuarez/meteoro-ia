@@ -11,6 +11,8 @@ on:
   pull_request:
     branches:
       - main
+      - 'feat/evidencias-fotograficas'
+      - 'feat/ia-procesamiento-asincrono'
 
 jobs:
   test-backend:
