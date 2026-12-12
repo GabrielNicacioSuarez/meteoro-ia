@@ -72,6 +72,9 @@ public class IncidentReport {
     @Column(name = "decision_notes", columnDefinition = "TEXT")
     private String decisionNotes;
 
+    @Column(name = "public_message", columnDefinition = "TEXT")
+    private String publicMessage;
+
     @Column(name = "reviewed_by", length = 120)
     private String reviewedBy;
 
@@ -197,6 +200,10 @@ public class IncidentReport {
         return decisionNotes;
     }
 
+    public String getPublicMessage() {
+        return publicMessage;
+    }
+
     public String getReviewedBy() {
         return reviewedBy;
     }
@@ -214,7 +221,8 @@ public class IncidentReport {
             ReportStatus newStatus,
             IncidentCategory category,
             IncidentPriority priority,
-            String notes,
+            String internalNotes,
+            String publicMessage,
             String reviewer
     ) {
         this.status = newStatus;
@@ -224,7 +232,8 @@ public class IncidentReport {
         if (priority != null) {
             this.confirmedPriority = priority;
         }
-        this.decisionNotes = notes;
+        this.decisionNotes = internalNotes;
+        this.publicMessage = publicMessage;
         this.reviewedBy = reviewer;
         this.reviewedAt = OffsetDateTime.now(ZoneOffset.UTC);
     }
