@@ -44,7 +44,9 @@ public class IncidentReportService {
                 normalizeOptionalText(request.addressReference())
         );
 
-        IncidentReport saved = repository.save(report);
+        // saveAndFlush: el INSERT debe ejecutarse antes de encolar, porque la cola usa JDBC
+        // directo y su llave foránea exige que la fila del reporte ya exista en la transacción.
+        IncidentReport saved = repository.saveAndFlush(report);
 
         // La fila de la cola se confirma junto con el reporte: no hay ventana
         // en la que se guarde la incidencia pero se pierda el trabajo pendiente.
