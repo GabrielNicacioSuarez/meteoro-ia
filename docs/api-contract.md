@@ -58,7 +58,7 @@ Response — `201 Created`:
   "aiSummary": null,
   "aiConfidence": null,
   "createdAt": "2026-12-09T18:00:00Z",
-  "relatedReportsCount": 1
+  "relatedReportsCount": null
 }
 ```
 
