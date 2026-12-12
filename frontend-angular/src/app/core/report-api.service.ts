@@ -35,6 +35,12 @@ export function toUserMessage(error: unknown, operation: 'create' | 'tracking'):
       ? 'No hay conexión con el servidor. Tu borrador sigue guardado en este equipo; vuelve a enviarlo cuando tengas señal.'
       : 'No hay conexión con el servidor. Revisa tu señal e intenta de nuevo.';
   }
+  if (error.status === 429 && operation === 'create') {
+    const retryAfter = Number(error.headers.get('Retry-After'));
+    return Number.isFinite(retryAfter) && retryAfter > 0
+      ? `Has enviado varios reportes en poco tiempo. Espera ${retryAfter} segundos antes de intentarlo nuevamente.`
+      : 'Has enviado varios reportes en poco tiempo. Espera un momento antes de intentarlo nuevamente.';
+  }
   if (error.status === 404 && operation === 'tracking') {
     return 'No encontramos un reporte con ese código. Revisa que tenga 12 caracteres.';
   }
