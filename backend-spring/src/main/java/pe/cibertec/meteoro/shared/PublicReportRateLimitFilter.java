@@ -101,7 +101,7 @@ public class PublicReportRateLimitFilter extends OncePerRequestFilter {
     }
 
     private static void reject(HttpServletResponse response, long retryAfterSeconds) throws IOException {
-        response.setStatus(HttpServletResponse.SC_TOO_MANY_REQUESTS);
+        response.setStatus(429);
         response.setHeader("Retry-After", Long.toString(Math.max(1, retryAfterSeconds)));
         response.setHeader("Cache-Control", "no-store");
         response.setContentType("application/json;charset=UTF-8");
