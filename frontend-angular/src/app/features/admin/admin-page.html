@@ -120,6 +120,7 @@
 
           <form class="admin-review" (ngSubmit)="$event.preventDefault()">
             <h3>Tu decisión</h3>
+            <p class="help">El mensaje público se mostrará al ciudadano. La nota interna será visible únicamente en este panel.</p>
             <div class="admin-review-row">
               <div>
                 <label for="rev-cat">Tipo de incidencia</label>
@@ -136,8 +137,10 @@
                 </select>
               </div>
             </div>
-            <label for="rev-note">Mensaje para el ciudadano</label>
-            <textarea id="rev-note" name="note" rows="3" maxlength="1000" [(ngModel)]="note" placeholder="Obligatorio al resolver o marcar «No procede». Se muestra en el seguimiento público."></textarea>
+            <label for="rev-public-message">Mensaje para el ciudadano (público)</label>
+            <textarea id="rev-public-message" name="publicMessage" rows="3" maxlength="1000" [(ngModel)]="publicMessage" placeholder="Obligatorio al resolver o marcar «No procede». El ciudadano podrá leerlo en el seguimiento."></textarea>
+            <label for="rev-internal-note">Nota interna (solo equipo)</label>
+            <textarea id="rev-internal-note" name="internalNote" rows="3" maxlength="1000" [(ngModel)]="internalNote" placeholder="Contexto para el equipo. Nunca se muestra en el seguimiento público."></textarea>
             <label for="rev-by">Tu nombre o área</label>
             <input id="rev-by" name="by" [(ngModel)]="reviewer" maxlength="120" placeholder="Ej. Defensa Civil – Trujillo" />
 
