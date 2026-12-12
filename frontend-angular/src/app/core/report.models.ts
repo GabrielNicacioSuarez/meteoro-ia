@@ -104,6 +104,7 @@ export interface AdminReportDetail {
   aiConfidence: number | null;
   aiModel: string | null;
   decisionNotes: string | null;
+  publicMessage: string | null;
   reviewedBy: string | null;
   reviewedAt: string | null;
   createdAt: string;
@@ -131,6 +132,7 @@ export interface ReviewRequest {
   status: ReportStatus;
   category: IncidentCategory | null;
   priority: IncidentPriority | null;
-  note: string | null;
+  publicMessage: string | null;
+  internalNote: string | null;
   reviewer: string | null;
 }

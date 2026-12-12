@@ -44,12 +44,12 @@ class AdminSecurityTest {
     @Test
     void reviewRules() {
         assertThrows(ResponseStatusException.class, () -> AdminReportService.validate(
-                new ReviewRequest(ReportStatus.RECEIVED, null, null, "x", null)));
+                new ReviewRequest(ReportStatus.RECEIVED, null, null, "x", null, null)));
         assertThrows(ResponseStatusException.class, () -> AdminReportService.validate(
-                new ReviewRequest(ReportStatus.REJECTED, null, null, "  ", null)));
+                new ReviewRequest(ReportStatus.REJECTED, null, null, "  ", "Nota interna", null)));
         assertDoesNotThrow(() -> AdminReportService.validate(
-                new ReviewRequest(ReportStatus.VERIFIED, null, null, null, null)));
+                new ReviewRequest(ReportStatus.VERIFIED, null, null, null, "Nota interna", null)));
         assertDoesNotThrow(() -> AdminReportService.validate(
-                new ReviewRequest(ReportStatus.RESOLVED, null, null, "Ya se atendió", null)));
+                new ReviewRequest(ReportStatus.RESOLVED, null, null, "Ya se atendió", "Nota interna", null)));
     }
 }

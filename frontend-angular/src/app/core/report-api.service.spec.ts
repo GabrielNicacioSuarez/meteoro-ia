@@ -1,4 +1,4 @@
-import { HttpErrorResponse } from '@angular/common/http';
+import { HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { toUserMessage } from './report-api.service';
 
 describe('toUserMessage', () => {
@@ -19,4 +19,12 @@ describe('toUserMessage', () => {
     );
     expect(message).toContain('La descripción es obligatoria');
   });
+  it('explica el límite temporal de reportes y el tiempo indicado por el backend', () => {
+    const message = toUserMessage(
+      new HttpErrorResponse({ status: 429, headers: new HttpHeaders({ 'Retry-After': '37' }) }),
+      'create',
+    );
+    expect(message).toContain('37 segundos');
+  });
+
 });

@@ -9,8 +9,8 @@ Este documento define el contrato entre el portal Angular, el backend Meteoro IA
 - Fechas y horas: ISO 8601 en UTC.
 - Identificadores internos: UUID.
 - Coordenadas: latitud y longitud WGS84.
-- Los endpoints administrativos requieren autenticación y autorización; el mecanismo se definirá en la implementación.
-- No exponer datos personales ni notas internas en consultas públicas.
+- Los endpoints administrativos requieren el encabezado `X-Admin-Key` (clave compartida del prototipo).
+- No exponer datos personales ni notas internas en consultas públicas. `publicMessage` y `internalNote` son campos separados.
 
 ## Catálogos
 
@@ -64,7 +64,7 @@ Response — `201 Created`:
 
 `relatedReportsCount` indica cuántos reportes cercanos y parecidos se encontraron con BGE-M3 (ver sección 6.1). Es `null` si no se pudo generar el embedding; en ese caso el reporte se registra igual y el embedding se puede generar después con el backfill. La respuesta pública no expone los reportes de otros ciudadanos, solo el conteo.
 
-El código de seguimiento debe ser difícil de adivinar. Si el análisis de IA no está disponible o falla su validación, el reporte se conserva en estado `RECEIVED` y los campos de clasificación quedan en `null`. La llamada a IA es síncrona en esta primera versión. La consulta pública asociada solo devuelve información no sensible.
+El código de seguimiento debe ser difícil de adivinar. Si el análisis de IA no está disponible o falla su validación, el reporte se conserva en estado `RECEIVED` y los campos de clasificación quedan en `null`. La llamada a IA es síncrona en esta primera versión. La creación está limitada por IP: por defecto 10 solicitudes por ventana de 60 segundos. Al superar el límite responde `429 Too Many Requests` con `Retry-After`. Este límite vive en memoria de cada instancia; para varias instancias debe moverse a un gateway o almacén compartido. La consulta pública asociada solo devuelve información no sensible.
 
 ## 2. Adjuntar evidencia
 
@@ -103,19 +103,19 @@ Response — `200 OK`:
 }
 ```
 
-No incluir nombre, teléfono, correo, evidencia privada, notas de revisión ni información de otros ciudadanos.
+La respuesta expone únicamente el estado, categoría, fechas y el campo `publicNote` (procedente de `public_message`). No incluir nombre, teléfono, correo, evidencia privada, `decision_notes`, descripción, ubicación precisa ni información de otros ciudadanos.
 
 ## 4. Listar reportes para administración
 
-`GET /api/v1/admin/reports?status=UNDER_REVIEW&category=FLOODING&page=0&size=20`
+`GET /api/v1/admin/reports?status=UNDER_REVIEW&page=0&size=20`
 
-Requiere autenticación administrativa. Debe soportar paginación y filtros opcionales por estado, categoría y rango de fecha.
+Implementado con paginación y filtro por estado. Requiere el encabezado `X-Admin-Key`.
 
 ## 5. Consultar detalle administrativo
 
 `GET /api/v1/admin/reports/{reportId}`
 
-Devuelve descripción, ubicación, evidencias autorizadas, historial, análisis de IA y decisiones humanas. Requiere rol autorizado.
+Devuelve descripción, ubicación, historial, análisis de IA y decisiones humanas, incluidos `decisionNotes` (internas) y `publicMessage` (visible en el seguimiento ciudadano). Requiere `X-Admin-Key`.
 
 ## 6. Consultar reportes para mapa
 
@@ -180,7 +180,7 @@ Implementado. Genera embeddings para reportes que no los tienen (creados antes d
 }
 ```
 
-> Pendiente: los endpoints `/admin` todavía no tienen autenticación. Usarlos solo en el entorno local hasta implementar seguridad.
+> El panel utiliza una clave compartida `X-Admin-Key`; no equivale a usuarios individuales ni a roles. No desplegar públicamente sin HTTPS y autenticación individual.
 
 ## 7. Revisar y validar una clasificación
 
@@ -190,28 +190,22 @@ Request:
 
 ```json
 {
-  "confirmedCategory": "FLOODING",
-  "confirmedPriority": "HIGH",
-  "decisionNotes": "Se revisó la descripción y la evidencia adjunta."
+  "status": "VERIFIED",
+  "category": "FLOODING",
+  "priority": "HIGH",
+  "publicMessage": "Se verificó la incidencia y fue derivada al área correspondiente.",
+  "internalNote": "Coordinar validación de campo con el equipo operativo.",
+  "reviewer": "Equipo de revisión"
 }
 ```
+
+`publicMessage` se expone como `publicNote` en el seguimiento. `internalNote` se guarda en `decision_notes` y solo está disponible mediante endpoints administrativos. Para `RESOLVED` y `REJECTED`, `publicMessage` es obligatorio.
 
 La revisión humana prevalece sobre la sugerencia de IA. Debe registrarse el responsable y la fecha de revisión.
 
 ## 8. Actualizar estado
 
-`PATCH /api/v1/admin/reports/{reportId}/status`
-
-Request:
-
-```json
-{
-  "status": "IN_PROGRESS",
-  "note": "Se deriva para seguimiento."
-}
-```
-
-Los cambios válidos de estado se controlan en el backend y se guardan en el historial.
+La actualización de estado se realiza actualmente mediante `PATCH /api/v1/admin/reports/{reportId}/review`, enviando `status`, `category`, `priority`, `publicMessage` e `internalNote`. El endpoint independiente `/status` queda pendiente.
 
 ## 9. Contrato interno del análisis de IA
 

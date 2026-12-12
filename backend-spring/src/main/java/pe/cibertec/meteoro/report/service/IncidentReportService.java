@@ -126,7 +126,7 @@ public class IncidentReportService {
                 report.getDisplayCategory(),
                 report.getCreatedAt(),
                 report.getUpdatedAt(),
-                report.getDecisionNotes()
+                report.getPublicMessage()
         );
     }
 

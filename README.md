@@ -62,13 +62,13 @@ Backend funcional en local:
 ## Ejecución local del backend
 
 1. Crear la base `meteoro_ia` y ejecutar `database/schema.sql`.
-   Si la base ya existía, ejecutar solo las migraciones nuevas de `database/migrations/` (por ejemplo `002_report_embeddings.sql`).
+   Si la base ya existía, ejecutar en orden las migraciones pendientes de `database/migrations/`: `002_report_embeddings.sql` y `003_public_private_notes.sql`. La migración 003 separa el mensaje público de las notas internas y conserva los mensajes que ya existían.
 2. Tener Ollama corriendo con los modelos:
    ```powershell
    ollama pull qwen3:4b
    ollama pull bge-m3
    ```
-3. Configurar `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` y `ADMIN_API_KEY` (ver `backend-spring/.env.example`) antes de iniciar el backend.
+3. Configurar `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` y `ADMIN_API_KEY` (ver `backend-spring/.env.example`) antes de iniciar el backend. El registro público tiene un límite inicial de 10 solicitudes por IP cada 60 segundos, configurable con `PUBLIC_REPORT_RATE_LIMIT_MAX` y `PUBLIC_REPORT_RATE_LIMIT_WINDOW_SECONDS`.
 4. Los endpoints administrativos requieren el encabezado `X-Admin-Key`. Para completar embeddings de reportes anteriores:
    ```powershell
    curl.exe -i -H "X-Admin-Key: $env:ADMIN_API_KEY" -X POST "http://localhost:8080/api/v1/admin/reports/embeddings/backfill?limit=50"
@@ -101,4 +101,4 @@ El equipo que atiende los reportes entra en `http://localhost:4200/panel`. Para 
 $env:ADMIN_API_KEY = "una-clave-larga-y-propia"
 ```
 
-Sin `ADMIN_API_KEY` los endpoints `/api/v1/admin/**` responden 503 (deshabilitados). Desde el panel se revisan reportes, se confirma la categoría y la prioridad, se cambia el estado y se escribe un mensaje que el ciudadano ve en su seguimiento. La clave compartida es una protección básica para el prototipo: usa HTTPS y autenticación individual con roles antes de desplegarlo públicamente.
+Sin `ADMIN_API_KEY` los endpoints `/api/v1/admin/**` responden 503 (deshabilitados). Desde el panel se revisan reportes, se confirma la categoría y la prioridad, se cambia el estado y se escriben dos campos distintos: mensaje público visible en el seguimiento y nota interna solo para el equipo. La clave compartida es una protección básica para el prototipo: usa HTTPS y autenticación individual con roles antes de desplegarlo públicamente.
