@@ -4,6 +4,8 @@ import { Observable, catchError, tap, throwError } from 'rxjs';
 import {
   AdminReportDetail,
   AdminReportPage,
+  AdminMapReports,
+  IncidentCategory,
   RelatedReportsResponse,
   ReportStatus,
   ReviewRequest,
@@ -40,6 +42,15 @@ export class AdminApiService {
     const params: Record<string, string> = { page: String(page), size: '15' };
     if (status) params['status'] = status;
     return this.guarded(this.http.get<AdminReportPage>(`${this.base}/reports`, { headers: this.headers(), params }));
+  }
+
+  map(status: ReportStatus | null, category: IncidentCategory | null): Observable<AdminMapReports> {
+    const params: Record<string, string> = {};
+    if (status) params['status'] = status;
+    if (category) params['category'] = category;
+    return this.guarded(
+      this.http.get<AdminMapReports>(`${this.base}/reports/map`, { headers: this.headers(), params }),
+    );
   }
 
   detail(id: string): Observable<AdminReportDetail> {
