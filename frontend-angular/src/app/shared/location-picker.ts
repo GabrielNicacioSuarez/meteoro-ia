@@ -214,6 +214,7 @@ export class LocationPicker implements OnDestroy {
     this.clearLocationResources();
     this.locating.set(false);
   }
+
   protected async search(query: string): Promise<void> {
     const text = query.trim();
     if (text.length < 3) {
@@ -262,6 +263,7 @@ export class LocationPicker implements OnDestroy {
         return 'No se pudo obtener la ubicación. Comprueba los permisos del navegador y los servicios de ubicación de Windows, o marca el punto manualmente en el mapa.';
     }
   }
+
   private initMap(): void {
     const start = this.value();
     this.map = L.map(this.mapEl().nativeElement, { zoomControl: true, scrollWheelZoom: false }).setView(
@@ -278,6 +280,8 @@ export class LocationPicker implements OnDestroy {
     // Solo se acerca el mapa con la rueda después de hacer clic en él.
     this.map.on('click', (event: L.LeafletMouseEvent) => {
       this.cancelLocationLookup();
+      this.geoError.set(null);
+      this.accuracyNote.set(null);
       this.map?.scrollWheelZoom.enable();
       this.value.set({ latitude: event.latlng.lat, longitude: event.latlng.lng });
     });
