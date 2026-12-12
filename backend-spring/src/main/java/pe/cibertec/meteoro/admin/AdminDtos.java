@@ -5,6 +5,7 @@ import jakarta.validation.constraints.Size;
 import pe.cibertec.meteoro.report.domain.IncidentCategory;
 import pe.cibertec.meteoro.report.domain.IncidentPriority;
 import pe.cibertec.meteoro.report.domain.ReportStatus;
+import pe.cibertec.meteoro.report.dto.EvidenceMetadata;
 
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
@@ -73,7 +74,8 @@ public final class AdminDtos {
             String reviewedBy,
             OffsetDateTime reviewedAt,
             OffsetDateTime createdAt,
-            List<HistoryEntry> history
+            List<HistoryEntry> history,
+            List<EvidenceMetadata> evidence
     ) {
     }
 
