@@ -52,19 +52,19 @@ Response — `201 Created`:
 {
   "reportId": "uuid",
   "trackingCode": "codigo-no-secuencial",
-  "status": "AI_ANALYZED",
-  "suggestedCategory": "FLOODING",
-  "suggestedPriority": "MEDIUM",
-  "aiSummary": "Posible acumulación de agua por lluvias.",
-  "aiConfidence": 0.86,
+  "status": "RECEIVED",
+  "suggestedCategory": null,
+  "suggestedPriority": null,
+  "aiSummary": null,
+  "aiConfidence": null,
   "createdAt": "2026-12-09T18:00:00Z",
-  "relatedReportsCount": 1
+  "relatedReportsCount": null
 }
 ```
 
-`relatedReportsCount` indica cuántos reportes cercanos y parecidos se encontraron con BGE-M3 (ver sección 6.1). Es `null` si no se pudo generar el embedding; en ese caso el reporte se registra igual y el embedding se puede generar después con el backfill. La respuesta pública no expone los reportes de otros ciudadanos, solo el conteo.
+`relatedReportsCount` es `null` en la respuesta inicial porque BGE-M3 trabaja en segundo plano. El código de seguimiento se devuelve inmediatamente después de persistir el reporte. Mientras Qwen3 analiza el texto, el estado es `RECEIVED`; si la clasificación es válida, pasa a `AI_ANALYZED`. Si Qwen falla, permanece en `RECEIVED` y el fallo se registra en el backend. BGE-M3 genera el embedding de forma independiente y sus fallos pueden recuperarse mediante backfill. La respuesta pública no expone reportes de otros ciudadanos, solo el conteo cuando esté disponible en una futura consulta administrativa.
 
-El código de seguimiento debe ser difícil de adivinar. Si el análisis de IA no está disponible o falla su validación, el reporte se conserva en estado `RECEIVED` y los campos de clasificación quedan en `null`. La llamada a IA es síncrona en esta primera versión. La creación está limitada por IP: por defecto 10 solicitudes por ventana de 60 segundos. Al superar el límite responde `429 Too Many Requests` con `Retry-After`. Este límite vive en memoria de cada instancia; para varias instancias debe moverse a un gateway o almacén compartido. La consulta pública asociada solo devuelve información no sensible.
+El código de seguimiento debe ser difícil de adivinar. La creación está limitada por IP: por defecto 10 solicitudes por ventana de 60 segundos. Al superar el límite responde `429 Too Many Requests` con `Retry-After`. Este límite vive en memoria de cada instancia; para varias instancias debe moverse a un gateway o almacén compartido. La consulta pública asociada solo devuelve información no sensible.
 
 ## 2. Adjuntar evidencia
 

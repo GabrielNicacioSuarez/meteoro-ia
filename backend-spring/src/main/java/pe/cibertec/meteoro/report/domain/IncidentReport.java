@@ -99,6 +99,8 @@ public class IncidentReport {
             Double longitude,
             String addressReference
     ) {
+        // El identificador existe desde la creación en memoria, antes del primer save().
+        this.id = UUID.randomUUID();
         this.trackingCode = trackingCode;
         this.description = description;
         this.occurredAt = occurredAt;

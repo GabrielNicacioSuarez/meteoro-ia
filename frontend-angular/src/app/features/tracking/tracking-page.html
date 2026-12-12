@@ -78,7 +78,7 @@
           <dl class="summary summary-grid">
             <div class="summary-wide summary-first">
               <dt>Tipo de incidencia</dt>
-              <dd>{{ categoryLabel(r.category) }}</dd>
+              <dd>{{ r.category ? categoryLabel(r.category) : 'Clasificación pendiente' }}</dd>
             </div>
             <div>
               <dt>Fecha de registro</dt>
@@ -91,6 +91,10 @@
           </dl>
         </section>
       </div>
+
+      @if (polling()) {
+        <p class="related-note" role="status">Estamos analizando tu reporte. Esta página se actualizará automáticamente durante el próximo minuto.</p>
+      }
 
       @if (r.publicNote) {
         <aside class="public-note" aria-label="Mensaje del equipo de atención">

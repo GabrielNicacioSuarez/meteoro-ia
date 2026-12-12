@@ -60,9 +60,9 @@ ollama list
 Invoke-RestMethod http://localhost:11434/api/tags
 ```
 
-Al registrar un reporte, el backend guarda primero la incidencia y después solicita una clasificación a Qwen. Si Ollama no está disponible o la respuesta no puede validarse, el reporte se conserva en estado `RECEIVED` y el error queda registrado en el log. Si el análisis es válido, se guardan categoría, prioridad orientativa, resumen, confianza reportada por el modelo y nombre del modelo; el estado pasa a `AI_ANALYZED`.
+Al registrar un reporte, el backend lo guarda y devuelve el código de seguimiento sin esperar a Ollama. El análisis de Qwen3 y la generación del embedding con BGE-M3 se ejecutan en segundo plano. Mientras se procesa, el estado permanece en `RECEIVED`; cuando Qwen devuelve una clasificación válida, se guardan categoría, prioridad orientativa, resumen, confianza reportada por el modelo y nombre del modelo, y el estado pasa a `AI_ANALYZED`.
 
-La llamada a IA es síncrona en esta primera versión, por lo que el POST puede tardar mientras Qwen genera la respuesta. Se evaluará pasarla a segundo plano después de validar el prototipo.
+El ejecutor de IA usa un grupo acotado de 2 a 4 hilos y una cola de hasta 100 tareas para evitar consumo ilimitado de memoria. Cuando la cola está llena, aplica backpressure ejecutando la tarea en el hilo solicitante. Los fallos de Qwen y BGE-M3 se registran por separado: no eliminan el reporte. Si BGE-M3 falla, se puede reintentar con el endpoint administrativo de backfill. Si Qwen falla, el reporte permanece en `RECEIVED` y debe reintentarse mediante una futura cola de reintentos o una acción administrativa.
 
 ## Endpoints implementados
 

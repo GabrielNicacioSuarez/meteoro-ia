@@ -1,7 +1,8 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, effect, inject, input, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, DestroyRef } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { Subscription, switchMap, takeWhile, timer } from 'rxjs';
 import { STATUS_FLOW, STATUS_LABELS, categoryLabel } from '../../core/labels';
 import { RecentReport, clearRecent, loadRecent } from '../../core/recent-reports';
 import { ReportApiService } from '../../core/report-api.service';
@@ -20,6 +21,8 @@ type StepState = 'done' | 'current' | 'pending';
 export class TrackingPage {
   private readonly api = inject(ReportApiService);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+  private lookupSubscription: Subscription | null = null;
 
   /** Viene de la ruta /seguimiento/:code. */
   readonly code = input<string>();
@@ -30,6 +33,7 @@ export class TrackingPage {
   protected readonly recent = signal<RecentReport[]>(loadRecent());
   protected readonly groupCode = (code: string) => groupTrackingCode(code).join(' ');
   protected readonly loading = signal(false);
+  protected readonly polling = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly report = signal<PublicReportTrackingResponse | null>(null);
 
@@ -46,6 +50,7 @@ export class TrackingPage {
   });
 
   constructor() {
+    this.destroyRef.onDestroy(() => this.lookupSubscription?.unsubscribe());
     effect(() => {
       const fromRoute = this.code();
       if (fromRoute) {
@@ -77,6 +82,8 @@ export class TrackingPage {
   }
 
   private lookup(raw: string): void {
+    this.lookupSubscription?.unsubscribe();
+    this.polling.set(false);
     const normalized = normalizeTrackingCode(raw);
     this.errorMessage.set(null);
     this.report.set(null);
@@ -84,16 +91,25 @@ export class TrackingPage {
       this.errorMessage.set('Ese código no tiene el formato correcto. Debe tener 12 letras y números.');
       return;
     }
+
     this.loading.set(true);
-    this.api.getTracking(normalized).subscribe({
+    // Mientras el análisis esté en RECEIVED, consulta automáticamente cada 5 s.
+    // El sondeo se limita a 12 intentos para no mantener solicitudes indefinidamente.
+    this.lookupSubscription = timer(0, 5000).pipe(
+      switchMap(() => this.api.getTracking(normalized)),
+      takeWhile((response, index) => response.status === 'RECEIVED' && index < 11, true),
+    ).subscribe({
       next: (response) => {
         this.loading.set(false);
         this.report.set(response);
+        this.polling.set(response.status === 'RECEIVED');
       },
       error: (message: string) => {
         this.loading.set(false);
+        this.polling.set(false);
         this.errorMessage.set(message);
       },
+      complete: () => this.polling.set(false),
     });
   }
 }
