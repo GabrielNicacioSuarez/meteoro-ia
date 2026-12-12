@@ -44,6 +44,11 @@ app:
     radius-meters: ${RELATED_RADIUS_METERS:1000}
     time-window-hours: ${RELATED_TIME_WINDOW_HOURS:72}
     min-semantic-similarity: ${RELATED_MIN_SEMANTIC:0.70}
+
+  # Protección básica en memoria para el endpoint público de creación de reportes.
+  public-report-rate-limit:
+    max-requests: ${PUBLIC_REPORT_RATE_LIMIT_MAX:10}
+    window-seconds: ${PUBLIC_REPORT_RATE_LIMIT_WINDOW_SECONDS:60}
     min-score: ${RELATED_MIN_SCORE:0.60}
     max-results: 5
     max-candidates: 300
