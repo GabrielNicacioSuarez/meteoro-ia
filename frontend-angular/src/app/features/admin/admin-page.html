@@ -141,8 +141,9 @@
             <textarea id="rev-public-message" name="publicMessage" rows="3" maxlength="1000" [(ngModel)]="publicMessage" placeholder="Obligatorio al resolver o marcar «No procede». El ciudadano podrá leerlo en el seguimiento."></textarea>
             <label for="rev-internal-note">Nota interna (solo equipo)</label>
             <textarea id="rev-internal-note" name="internalNote" rows="3" maxlength="1000" [(ngModel)]="internalNote" placeholder="Contexto para el equipo. Nunca se muestra en el seguimiento público."></textarea>
-            <label for="rev-by">Tu nombre o área</label>
+            <label for="rev-by">Nombre o área declarada</label>
             <input id="rev-by" name="by" [(ngModel)]="reviewer" maxlength="120" placeholder="Ej. Defensa Civil – Trujillo" />
+            <p class="help">Este dato es una referencia declarada. Hasta implementar cuentas individuales, no verifica quién realiza la acción.</p>
 
             @if (saveError()) { <p class="field-error" role="alert">{{ saveError() }}</p> }
             @if (saved()) { <p class="help" role="status"><app-icon name="check" /> Cambios guardados.</p> }
