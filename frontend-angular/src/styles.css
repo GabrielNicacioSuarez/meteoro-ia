@@ -489,3 +489,33 @@ input:focus, textarea:focus { border-color: var(--river); outline: none; backgro
   .admin-map-controls button { grid-column: 1 / -1; }
   .admin-map-report-list ul { grid-template-columns: 1fr; }
 }
+
+
+/* ---------- Evidencias fotográficas ---------- */
+.evidence-fieldset { min-width: 0; margin-top: 28px; padding: 22px; border: 1px solid var(--line); border-radius: 14px; background: var(--paper); }
+.evidence-fieldset legend { margin-bottom: 10px; }
+.evidence-fieldset label { margin-top: 0; }
+.evidence-input { display: block; width: 100%; max-width: 520px; padding: 10px; border: 1px dashed var(--river); border-radius: 10px; background: var(--surface); color: var(--ink); }
+.evidence-preview-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-top: 16px; }
+.evidence-preview { min-width: 0; margin: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.evidence-preview img { display: block; width: 100%; height: 125px; object-fit: cover; background: var(--surface-alt); }
+.evidence-preview figcaption { display: grid; gap: 5px; padding: 8px 10px; font-size: 0.78rem; }
+.evidence-preview figcaption span { overflow-wrap: anywhere; color: var(--ink-soft); }
+.evidence-preview .link-btn { justify-self: start; }
+.evidence-upload-summary { margin: 16px 0 0; padding: 12px 15px; border-left: 4px solid var(--river); border-radius: 8px; background: var(--surface-alt); color: var(--ink); font-size: 0.9rem; }
+
+
+/* ---------- Galería privada de evidencias en administración ---------- */
+.admin-evidence { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--line); border-radius: 13px; background: var(--paper); }
+.admin-evidence-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
+.admin-evidence-heading h3 { margin: 0; }
+.admin-evidence-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 10px; }
+.admin-evidence-grid figure { min-width: 0; margin: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.admin-evidence-grid img { display: block; width: 100%; height: 140px; object-fit: cover; background: var(--surface-alt); }
+.admin-evidence-grid figcaption { display: grid; gap: 3px; padding: 8px 10px; font-size: 0.78rem; }
+.admin-evidence-grid figcaption strong { overflow-wrap: anywhere; }
+.admin-evidence-grid figcaption span { color: var(--ink-soft); }
+
+.evidence-retry { margin-top: 14px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.evidence-retry p { margin-bottom: 6px; }
+.evidence-retry ul { margin: 0 0 12px; padding-left: 20px; color: var(--ink-soft); font-size: 0.84rem; }

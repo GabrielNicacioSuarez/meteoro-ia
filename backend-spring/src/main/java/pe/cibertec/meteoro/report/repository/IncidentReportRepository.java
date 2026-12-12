@@ -20,6 +20,10 @@ public interface IncidentReportRepository extends JpaRepository<IncidentReport, 
 
     long countByStatus(ReportStatus status);
 
+    /** Bloquea el reporte durante la comprobación del máximo de evidencias. */
+    @Query(value = "SELECT id FROM incident_reports WHERE id = :reportId FOR UPDATE", nativeQuery = true)
+    Optional<UUID> lockExistingReport(@Param("reportId") UUID reportId);
+
     @Query("""
             SELECT r FROM IncidentReport r
             WHERE (:status IS NULL OR r.status = :status)

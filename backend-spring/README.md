@@ -49,6 +49,7 @@ El backend se conecta al servicio local de Ollama mediante estas variables opcio
 - `OLLAMA_CHAT_MODEL`: por defecto `qwen3:4b`.
 - `OLLAMA_EMBEDDING_MODEL`: por defecto `bge-m3`.
 - `ADMIN_API_KEY`: clave compartida del panel `/panel`. Si está vacía, los endpoints administrativos responden `503` y quedan deshabilitados.
+- `EVIDENCE_STORAGE_DIR`: carpeta absoluta para almacenar fotografías. Por defecto `~/meteoro-evidence`; debe estar fuera del repositorio y con permisos limitados al usuario del backend.
 - `PUBLIC_REPORT_RATE_LIMIT_MAX`: solicitudes de creación permitidas por IP en cada ventana (por defecto `10`).
 - `PUBLIC_REPORT_RATE_LIMIT_WINDOW_SECONDS`: duración de la ventana en segundos (por defecto `60`).
 
@@ -100,7 +101,13 @@ Devuelve el código, estado, categoría disponible y fechas. No expone descripci
 - Mapa administrativo con hasta 500 marcadores por consulta y filtros por estado y categoría.
 - Historial de cambios de estado.
 
-La carga de fotografías todavía no está conectada a un endpoint de almacenamiento.
+La carga de fotografías está implementada: máximo 5 archivos por reporte, JPG/PNG, 5 MB por archivo y 20 megapíxeles. El backend valida el contenido real, elimina metadatos EXIF y guarda los archivos fuera de PostgreSQL y Git.
+
+## Evidencias fotográficas
+
+El ciudadano puede adjuntar fotografías mediante `POST /api/v1/reports/{reportId}/evidence` después de crear el reporte. Se aceptan hasta 5 JPG/PNG por reporte, de 5 MB y 20 megapíxeles como máximo. El backend normaliza las imágenes para eliminar metadatos EXIF y las guarda fuera del repositorio. `EVIDENCE_STORAGE_DIR` permite elegir una carpeta de datos; por defecto se usa `~/meteoro-evidence`.
+
+Las fotografías solo se consultan mediante el endpoint protegido `/api/v1/admin/reports/{reportId}/evidence/{evidenceId}/content`. No se incluyen en el seguimiento público ni se exponen mediante una URL pública.
 
 ## Endpoints administrativos
 

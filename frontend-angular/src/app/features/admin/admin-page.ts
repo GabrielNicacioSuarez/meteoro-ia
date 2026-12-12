@@ -1,6 +1,7 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, effect, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { catchError, forkJoin, map, of } from 'rxjs';
 import * as L from 'leaflet';
 import { AdminApiService } from '../../core/admin-api.service';
 import { CATEGORY_LABELS, PRIORITY_LABELS, STATUS_LABELS, categoryLabel } from '../../core/labels';
@@ -8,6 +9,7 @@ import {
   AdminReportDetail,
   AdminReportPage,
   AdminMapReport,
+  EvidenceMetadata,
   IncidentCategory,
   IncidentPriority,
   RelatedReportItem,
@@ -15,6 +17,11 @@ import {
 } from '../../core/report.models';
 import { groupTrackingCode } from '../../core/tracking-code';
 import { Icon } from '../../shared/icon';
+
+interface EvidencePreview {
+  metadata: EvidenceMetadata;
+  previewUrl: string;
+}
 
 const ACTIONS: { status: ReportStatus; label: string }[] = [
   { status: 'UNDER_REVIEW', label: 'Tomar en revisión' },
@@ -77,6 +84,9 @@ export class AdminPage {
   protected readonly pageIndex = signal(0);
   protected readonly selected = signal<AdminReportDetail | null>(null);
   protected readonly related = signal<RelatedReportItem[] | null>(null);
+  protected readonly evidencePreviews = signal<EvidencePreview[]>([]);
+  protected readonly evidenceLoading = signal(false);
+  protected readonly evidenceError = signal<string | null>(null);
   protected readonly saving = signal(false);
   protected readonly saveError = signal<string | null>(null);
   protected readonly saved = signal(false);
@@ -141,6 +151,7 @@ export class AdminPage {
     this.destroyRef.onDestroy(() => {
       this.map?.remove();
       this.overviewMap?.remove();
+      this.clearEvidencePreviews();
     });
   }
 
@@ -169,6 +180,7 @@ export class AdminPage {
     this.mapTotal.set(0);
     this.mapTruncated.set(false);
     this.mapError.set(null);
+    this.clearEvidencePreviews();
   }
 
   protected loadMap(): void {
@@ -246,12 +258,14 @@ export class AdminPage {
   }
 
   protected open(id: string): void {
+    this.clearEvidencePreviews();
     this.saveError.set(null);
     this.saved.set(false);
     this.related.set(null);
     this.api.detail(id).subscribe({
       next: (detail) => {
         this.fill(detail);
+        this.loadEvidencePreviews(detail);
         this.api.related(id).subscribe({
           next: (r) => this.related.set(r.relatedReports),
           error: () => this.related.set([]),
@@ -262,6 +276,7 @@ export class AdminPage {
   }
 
   protected close(): void {
+    this.clearEvidencePreviews();
     this.selected.set(null);
   }
 
@@ -297,6 +312,41 @@ export class AdminPage {
 
   protected openRelated(item: RelatedReportItem): void {
     this.open(item.reportId);
+  }
+
+  private loadEvidencePreviews(detail: AdminReportDetail): void {
+    const evidence = detail.evidence ?? [];
+    if (!evidence.length) return;
+
+    this.evidenceLoading.set(true);
+    const requests = evidence.map((metadata) =>
+      this.api.evidenceContent(detail.id, metadata.id).pipe(
+        map((blob) => ({ metadata, previewUrl: URL.createObjectURL(blob) } as EvidencePreview)),
+        catchError(() => of(null)),
+      ),
+    );
+
+    forkJoin(requests).subscribe((results) => {
+      const previews = results.filter((item): item is EvidencePreview => item !== null);
+      if (this.selected()?.id !== detail.id) {
+        previews.forEach((item) => URL.revokeObjectURL(item.previewUrl));
+        return;
+      }
+      this.evidencePreviews.set(previews);
+      this.evidenceLoading.set(false);
+      if (previews.length !== evidence.length) {
+        this.evidenceError.set('Algunas fotografías no pudieron cargarse. Comprueba que los archivos sigan disponibles.');
+      }
+    });
+  }
+
+  private clearEvidencePreviews(): void {
+    for (const item of this.evidencePreviews()) {
+      URL.revokeObjectURL(item.previewUrl);
+    }
+    this.evidencePreviews.set([]);
+    this.evidenceLoading.set(false);
+    this.evidenceError.set(null);
   }
 
   private fill(detail: AdminReportDetail): void {

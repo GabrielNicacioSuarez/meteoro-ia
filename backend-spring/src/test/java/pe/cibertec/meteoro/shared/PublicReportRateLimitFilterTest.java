@@ -42,6 +42,18 @@ class PublicReportRateLimitFilterTest {
     }
 
     @Test
+    void appliesTheSamePerIpLimitToEvidenceUploads() throws Exception {
+        var ticker = new AtomicLong(0);
+        var filter = new PublicReportRateLimitFilter(1, 60, ticker::get);
+        String reportId = "a4b7a1b2-c3d4-4e5f-8a9b-0123456789ab";
+
+        assertEquals(200, call(filter, "POST", "/api/v1/reports", "192.0.2.20"));
+        assertEquals(429, call(filter, "POST", "/api/v1/reports/" + reportId + "/evidence", "192.0.2.20"));
+        assertEquals(200, call(filter, "POST", "/api/v1/reports/" + reportId + "/evidence", "192.0.2.21"));
+        assertEquals(200, call(filter, "POST", "/api/v1/reports/not-a-uuid/evidence", "192.0.2.20"));
+    }
+
+    @Test
     void allowsRequestsAgainAfterTheWindowExpires() throws Exception {
         var ticker = new AtomicLong(0);
         var filter = new PublicReportRateLimitFilter(1, 60, ticker::get);

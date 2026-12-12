@@ -42,6 +42,13 @@ export interface CreateIncidentResponse {
   relatedReportsCount: number | null;
 }
 
+export interface EvidenceMetadata {
+  id: string;
+  originalFilename: string;
+  contentType: 'image/jpeg' | 'image/png';
+  uploadedAt: string;
+}
+
 export interface PublicReportTrackingResponse {
   trackingCode: string;
   status: ReportStatus;
@@ -127,6 +134,7 @@ export interface AdminReportDetail {
   reviewedAt: string | null;
   createdAt: string;
   history: AdminHistoryEntry[];
+  evidence: EvidenceMetadata[];
 }
 
 export interface RelatedReportItem {

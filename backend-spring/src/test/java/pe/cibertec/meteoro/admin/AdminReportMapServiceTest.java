@@ -13,6 +13,7 @@ import pe.cibertec.meteoro.report.domain.IncidentPriority;
 import pe.cibertec.meteoro.report.domain.IncidentReport;
 import pe.cibertec.meteoro.report.domain.ReportStatus;
 import pe.cibertec.meteoro.report.repository.IncidentReportRepository;
+import pe.cibertec.meteoro.report.service.EvidenceStorageService;
 
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -31,6 +32,9 @@ class AdminReportMapServiceTest {
     @Mock
     private JdbcTemplate jdbc;
 
+    @Mock
+    private EvidenceStorageService evidenceStorageService;
+
     @Test
     void returnsMapPointsUsingTheRequestedFiltersAndCapsThePageAtFiveHundred() {
         var report = mock(IncidentReport.class);
@@ -46,7 +50,7 @@ class AdminReportMapServiceTest {
         when(repository.findForMap(eq(ReportStatus.VERIFIED), eq(IncidentCategory.FLOODING), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(report), Pageable.ofSize(500), 501));
 
-        var service = new AdminReportService(repository, jdbc);
+        var service = new AdminReportService(repository, jdbc, evidenceStorageService);
         var result = service.map(ReportStatus.VERIFIED, IncidentCategory.FLOODING);
 
         assertEquals(501, result.total());
@@ -67,7 +71,7 @@ class AdminReportMapServiceTest {
         when(repository.findForMap(isNull(), isNull(), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(), Pageable.ofSize(500), 0));
 
-        var service = new AdminReportService(repository, jdbc);
+        var service = new AdminReportService(repository, jdbc, evidenceStorageService);
         var result = service.map(null, null);
 
         assertTrue(result.items().isEmpty());

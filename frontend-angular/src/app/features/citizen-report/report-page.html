@@ -12,6 +12,22 @@
 
         <p class="lead">Guarda tu código. Lo necesitarás para consultar el avance de tu reporte.</p>
         <app-tracking-ticket [code]="r.trackingCode" />
+        @if (evidenceUploadSummary()) {
+          <p class="evidence-upload-summary" role="status">{{ evidenceUploadSummary() }}</p>
+        }
+        @if (selectedEvidence().length > 0) {
+          <div class="evidence-retry">
+            <p class="help">El reporte está guardado. Quedaron {{ selectedEvidence().length }} fotografías pendientes de adjuntar.</p>
+            <ul>
+              @for (item of selectedEvidence(); track item.previewUrl) {
+                <li>{{ item.file.name }}</li>
+              }
+            </ul>
+            <button type="button" class="btn-secondary btn-sm" (click)="retryEvidenceUpload()" [disabled]="uploadingEvidence()">
+              {{ uploadingEvidence() ? 'Reintentando carga…' : 'Reintentar fotografías pendientes' }}
+            </button>
+          </div>
+        }
 
         <div class="result-actions">
           <a class="btn-primary" [routerLink]="['/seguimiento', r.trackingCode]">

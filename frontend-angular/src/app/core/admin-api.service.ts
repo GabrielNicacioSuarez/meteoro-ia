@@ -3,6 +3,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable, catchError, tap, throwError } from 'rxjs';
 import {
   AdminReportDetail,
+  EvidenceMetadata,
   AdminReportPage,
   AdminMapReports,
   IncidentCategory,
@@ -50,6 +51,15 @@ export class AdminApiService {
     if (category) params['category'] = category;
     return this.guarded(
       this.http.get<AdminMapReports>(`${this.base}/reports/map`, { headers: this.headers(), params }),
+    );
+  }
+
+  evidenceContent(reportId: string, evidenceId: string): Observable<Blob> {
+    return this.guarded(
+      this.http.get(`${this.base}/reports/${reportId}/evidence/${evidenceId}/content`, {
+        headers: this.headers(),
+        responseType: 'blob',
+      }),
     );
   }
 

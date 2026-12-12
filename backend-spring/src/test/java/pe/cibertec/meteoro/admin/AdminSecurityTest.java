@@ -26,8 +26,10 @@ class AdminSecurityTest {
         var filter = new AdminAuthFilter("secreta");
         assertEquals(401, call(filter, "/api/v1/admin/reports", null));
         assertEquals(401, call(filter, "/api/v1/admin/reports/map", null));
+        assertEquals(401, call(filter, "/api/v1/admin/reports/11111111-1111-4111-8111-111111111111/evidence/22222222-2222-4222-8222-222222222222/content", null));
         assertEquals(401, call(filter, "/api/v1/admin/reports", "otra"));
         assertEquals(200, call(filter, "/api/v1/admin/reports", "secreta"));
+        assertEquals(200, call(filter, "/api/v1/admin/reports/11111111-1111-4111-8111-111111111111/evidence/22222222-2222-4222-8222-222222222222/content", "secreta"));
     }
 
     @Test
