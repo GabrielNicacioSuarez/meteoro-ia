@@ -11,6 +11,8 @@ Diseño pensado primero para web de escritorio (formulario en dos columnas, segu
   - Al enviar muestra el código de seguimiento en grupos de 4 (fácil de dictar), el tipo sugerido por la IA y cuántos reportes parecidos hay cerca.
   - Aviso visible de llamar al 116 (Bomberos) o 105 (Policía) si hay personas en peligro.
 - **Seguir mi reporte** (`/seguimiento` y `/seguimiento/{codigo}`): acepta el código con espacios, guiones o minúsculas y muestra el avance del reporte.
+- **Panel de revisión** (`/panel`): requiere la clave `ADMIN_API_KEY` configurada en el backend; permite filtrar, revisar reportes, consultar reportes parecidos y actualizar su estado con un mensaje visible para el ciudadano.
+- **Búsqueda de ubicación**: permite localizar una calle o lugar con Nominatim/OpenStreetMap, además de marcar y mover el pin manualmente.
 
 ## Requisitos
 
@@ -33,7 +35,7 @@ Para probar desde el celular en la misma red Wi-Fi:
 npx ng serve --host 0.0.0.0
 ```
 
-y abrir `http://IP-DE-TU-PC:4200`. El GPS del navegador exige HTTPS fuera de `localhost`; en ese caso marca la ubicación en el mapa.
+y abrir `http://IP-DE-TU-PC:4200`. La geolocalización del navegador necesita un contexto seguro (HTTPS, o `localhost` en desarrollo). En equipos Windows activa Servicios de ubicación y permite la ubicación para Edge. Si el proveedor no responde, busca la dirección o marca el pin en el mapa.
 
 ## Pruebas y build
 
@@ -55,8 +57,9 @@ src/app/
 
 ## Pendiente
 
-- Adjuntar foto de evidencia.
-- Panel administrativo (listado, revisión, mapa de reportes y reportes relacionados).
+- Adjuntar fotografías de evidencia al reporte.
+- Vista pública de incidencias cercanas con filtros y marcadores agrupados.
+- Notificaciones al ciudadano cuando cambie el estado.
 
 ## Detalles de sitio web
 
