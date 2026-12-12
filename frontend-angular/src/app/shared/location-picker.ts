@@ -89,6 +89,8 @@ export class LocationPicker implements OnDestroy {
   protected readonly searchError = signal<string | null>(null);
   protected readonly results = signal<PlaceResult[]>([]);
   private locateAttempt = 0;
+  private locationWatchId?: number;
+  private locationTimers: ReturnType<typeof setTimeout>[] = [];
 
   private readonly mapEl = viewChild.required<ElementRef<HTMLDivElement>>('mapEl');
   private map?: L.Map;
@@ -106,30 +108,28 @@ export class LocationPicker implements OnDestroy {
   }
 
   protected useMyLocation(): void {
-    if (!('geolocation' in navigator)) {
-      this.geoError.set('Tu navegador no permite obtener la ubicación. Marca el punto en el mapa.');
+    if (!window.isSecureContext) {
+      this.geoError.set('El navegador solo permite compartir la ubicación en una conexión segura. Abre el sitio mediante HTTPS o desde localhost.');
       return;
     }
+    if (!navigator.geolocation) {
+      this.geoError.set('Tu navegador no ofrece el servicio de ubicación. Busca la dirección o marca el punto directamente en el mapa.');
+      return;
+    }
+    if (this.locating()) return;
+
+    this.clearLocationResources();
+    const attempt = ++this.locateAttempt;
+    let finished = false;
+    const isCurrent = () => attempt === this.locateAttempt;
     this.locating.set(true);
     this.geoError.set(null);
     this.accuracyNote.set(null);
 
-    const attempt = ++this.locateAttempt;
-    const isCurrent = () => attempt === this.locateAttempt;
-
-    // Algunos navegadores nunca responden si se cierra el aviso de permiso sin elegir.
-    const watchdog = setTimeout(() => {
-      if (isCurrent() && this.locating()) {
-        this.locating.set(false);
-        this.geoError.set(
-          'El navegador no respondió. Busca el aviso de permiso junto a la barra de direcciones, permite la ubicación e intenta de nuevo, o marca el punto en el mapa.',
-        );
-      }
-    }, 30000);
-
     const succeed = (position: GeolocationPosition) => {
-      clearTimeout(watchdog);
-      if (!isCurrent()) return;
+      if (!isCurrent() || finished) return;
+      finished = true;
+      this.clearLocationResources();
       this.locating.set(false);
       this.geoError.set(null);
       const point = { latitude: position.coords.latitude, longitude: position.coords.longitude };
@@ -138,37 +138,82 @@ export class LocationPicker implements OnDestroy {
       this.map?.setView([point.latitude, point.longitude], accuracy <= 100 ? 17 : accuracy <= 1000 ? 15 : 13);
       this.accuracyNote.set(
         accuracy > 200
-          ? `Tu ubicación es aproximada (±${Math.round(accuracy)} m). Arrastra el marcador hasta el punto exacto.`
+          ? 'Tu ubicación es aproximada (±' + Math.round(accuracy) + ' m). Arrastra el marcador hasta el punto exacto.'
           : null,
       );
     };
 
     const fail = (error: GeolocationPositionError) => {
-      clearTimeout(watchdog);
-      if (!isCurrent()) return;
+      if (!isCurrent() || finished) return;
+      finished = true;
+      this.clearLocationResources();
       console.warn('Geolocalización falló', error.code, error.message);
       this.locating.set(false);
       this.geoError.set(this.messageFor(error));
     };
 
-    // Primero la ubicación por red (rápida y suficiente en computadoras); si falla, con GPS.
-    navigator.geolocation.getCurrentPosition(
-      succeed,
-      (error) => {
-        if (error.code === error.PERMISSION_DENIED || !isCurrent()) {
-          fail(error);
-          return;
-        }
-        navigator.geolocation.getCurrentPosition(succeed, fail, {
-          enableHighAccuracy: true,
-          timeout: 15000,
-          maximumAge: 0,
-        });
-      },
-      { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 },
-    );
+    try {
+      // watchPosition permite recibir una ubicación de red y no bloquearse esperando un GPS preciso.
+      // El margen de 2 minutos acepta una posición reciente en equipos sin GPS integrado.
+      this.locationWatchId = navigator.geolocation.watchPosition(
+        succeed,
+        (error) => {
+          if (error.code === error.PERMISSION_DENIED) fail(error);
+          else console.warn('El proveedor de ubicación aún no responde', error.code, error.message);
+        },
+        { enableHighAccuracy: false, timeout: 21000, maximumAge: 120000 },
+      );
+
+      // Si la ubicación de red tarda, solicitamos una segunda lectura con mayor precisión.
+      this.locationTimers.push(setTimeout(() => {
+        if (!isCurrent() || finished) return;
+        navigator.geolocation.getCurrentPosition(
+          succeed,
+          (error) => {
+            if (error.code === error.PERMISSION_DENIED) fail(error);
+            else console.warn('La lectura de alta precisión no estuvo disponible', error.code, error.message);
+          },
+          { enableHighAccuracy: true, timeout: 17000, maximumAge: 60000 },
+        );
+      }, 2500));
+
+      // Evita dejar el botón indefinidamente en estado de carga si el proveedor no responde.
+      this.locationTimers.push(setTimeout(() => {
+        const timeoutError = {
+          code: 3,
+          message: 'El proveedor de ubicación no respondió dentro del tiempo permitido.',
+          PERMISSION_DENIED: 1,
+          POSITION_UNAVAILABLE: 2,
+          TIMEOUT: 3,
+        } as GeolocationPositionError;
+        fail(timeoutError);
+      }, 23000));
+    } catch (cause) {
+      const unavailable = {
+        code: 2,
+        message: cause instanceof Error ? cause.message : 'No se pudo iniciar la geolocalización.',
+        PERMISSION_DENIED: 1,
+        POSITION_UNAVAILABLE: 2,
+        TIMEOUT: 3,
+      } as GeolocationPositionError;
+      fail(unavailable);
+    }
   }
 
+  private clearLocationResources(): void {
+    for (const timer of this.locationTimers) clearTimeout(timer);
+    this.locationTimers = [];
+    if (this.locationWatchId !== undefined && navigator.geolocation) {
+      navigator.geolocation.clearWatch(this.locationWatchId);
+      this.locationWatchId = undefined;
+    }
+  }
+
+  private cancelLocationLookup(): void {
+    this.locateAttempt++;
+    this.clearLocationResources();
+    this.locating.set(false);
+  }
   protected async search(query: string): Promise<void> {
     const text = query.trim();
     if (text.length < 3) {
@@ -195,6 +240,7 @@ export class LocationPicker implements OnDestroy {
   }
 
   protected choose(place: PlaceResult): void {
+    this.cancelLocationLookup();
     this.results.set([]);
     this.geoError.set(null);
     this.accuracyNote.set(null);
@@ -204,20 +250,18 @@ export class LocationPicker implements OnDestroy {
   }
 
   private messageFor(error: GeolocationPositionError): string {
-    const brave = (navigator as Navigator & { brave?: unknown }).brave !== undefined;
-    const braveTip = brave
-      ? ' En Brave: Configuración › Privacidad y seguridad › activa «Usar servicio de ubicación de Google».'
-      : '';
+    const browserHelp = 'En Edge, abre los permisos del sitio desde el icono a la izquierda de la dirección y permite «Ubicación». En Windows activa Configuración › Privacidad y seguridad › Ubicación › Servicios de ubicación.';
     switch (error.code) {
       case error.PERMISSION_DENIED:
-        return 'El navegador bloqueó tu ubicación. Haz clic en el candado junto a la dirección, permite «Ubicación» e intenta de nuevo.' + braveTip + ' También puedes buscar la dirección o marcar el punto en el mapa.';
+        return 'El navegador o Windows bloqueó el acceso a tu ubicación. ' + browserHelp + ' Después vuelve a intentarlo o selecciona el punto en el mapa.';
       case error.POSITION_UNAVAILABLE:
-        return 'Tu equipo no pudo determinar dónde estás. En Windows revisa Configuración › Privacidad › Ubicación.' + braveTip + ' Mientras tanto, busca la dirección o marca el punto en el mapa.';
+        return 'Windows o el navegador no pudieron calcular una ubicación. Comprueba que los servicios de ubicación estén activos y que Edge tenga permiso. ' + browserHelp + ' También puedes buscar la dirección o marcar el punto en el mapa.';
+      case error.TIMEOUT:
+        return 'La ubicación no respondió a tiempo. En computadoras suele ocurrir cuando Windows tiene desactivados los servicios de ubicación o no encuentra una señal de red. ' + browserHelp + ' Vuelve a intentarlo o busca la dirección en el mapa.';
       default:
-        return 'No se pudo obtener tu ubicación a tiempo.' + braveTip + ' Busca la dirección o marca el punto en el mapa.';
+        return 'No se pudo obtener la ubicación. Comprueba los permisos del navegador y los servicios de ubicación de Windows, o marca el punto manualmente en el mapa.';
     }
   }
-
   private initMap(): void {
     const start = this.value();
     this.map = L.map(this.mapEl().nativeElement, { zoomControl: true, scrollWheelZoom: false }).setView(
@@ -233,6 +277,7 @@ export class LocationPicker implements OnDestroy {
     // En una página web la rueda del mouse debe seguir desplazando la página.
     // Solo se acerca el mapa con la rueda después de hacer clic en él.
     this.map.on('click', (event: L.LeafletMouseEvent) => {
+      this.cancelLocationLookup();
       this.map?.scrollWheelZoom.enable();
       this.value.set({ latitude: event.latlng.lat, longitude: event.latlng.lng });
     });
@@ -262,6 +307,7 @@ export class LocationPicker implements OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.cancelLocationLookup();
     this.map?.remove();
   }
 }
