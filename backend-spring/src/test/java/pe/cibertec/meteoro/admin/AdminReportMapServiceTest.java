@@ -65,7 +65,7 @@ class AdminReportMapServiceTest {
     @Test
     void returnsAnEmptyMapWhenNoReportsMatchTheFilters() {
         when(repository.findForMap(isNull(), isNull(), any(Pageable.class)))
-                .thenReturn(PageImpl.empty());
+                .thenReturn(new PageImpl<>(List.of(), Pageable.ofSize(500), 0));
 
         var service = new AdminReportService(repository, jdbc);
         var result = service.map(null, null);
