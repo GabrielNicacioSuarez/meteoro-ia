@@ -9,6 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import pe.cibertec.meteoro.admin.AdminDtos.*;
 import pe.cibertec.meteoro.report.domain.IncidentReport;
+import pe.cibertec.meteoro.report.domain.IncidentCategory;
 import pe.cibertec.meteoro.report.domain.ReportStatus;
 import pe.cibertec.meteoro.report.repository.IncidentReportRepository;
 
@@ -47,6 +48,19 @@ public class AdminReportService {
         }
         List<ReportSummary> items = result.getContent().stream().map(this::summary).toList();
         return new ReportPage(items, result.getNumber(), result.getSize(), result.getTotalElements(), counts);
+    }
+
+    @Transactional(readOnly = true)
+    public MapReports map(ReportStatus status, IncidentCategory category) {
+        int limit = 500;
+        var result = repository.findForMap(status, category,
+                PageRequest.of(0, limit, Sort.by(Sort.Direction.DESC, "createdAt")));
+        List<MapReportItem> items = result.getContent().stream()
+                .map(r -> new MapReportItem(
+                        r.getId(), r.getTrackingCode(), r.getStatus(), r.getDisplayCategory(),
+                        r.getDisplayPriority(), r.getLatitude(), r.getLongitude(), r.getCreatedAt()))
+                .toList();
+        return new MapReports(items, result.getTotalElements(), result.getTotalElements() > items.size());
     }
 
     @Transactional(readOnly = true)
