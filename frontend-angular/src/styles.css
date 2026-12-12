@@ -515,3 +515,7 @@ input:focus, textarea:focus { border-color: var(--river); outline: none; backgro
 .admin-evidence-grid figcaption { display: grid; gap: 3px; padding: 8px 10px; font-size: 0.78rem; }
 .admin-evidence-grid figcaption strong { overflow-wrap: anywhere; }
 .admin-evidence-grid figcaption span { color: var(--ink-soft); }
+
+.evidence-retry { margin-top: 14px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.evidence-retry p { margin-bottom: 6px; }
+.evidence-retry ul { margin: 0 0 12px; padding-left: 20px; color: var(--ink-soft); font-size: 0.84rem; }
