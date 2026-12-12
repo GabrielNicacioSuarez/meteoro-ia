@@ -15,6 +15,8 @@ import javax.imageio.ImageIO;
 import javax.imageio.ImageReader;
 import javax.imageio.stream.ImageInputStream;
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -76,7 +78,9 @@ public class EvidenceStorageService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No se pudo leer el archivo enviado.");
         }
 
-        String contentType = validateAndDetectImage(bytes);
+        ImageData image = validateAndSanitizeImage(bytes);
+        String contentType = image.contentType();
+        byte[] sanitizedBytes = image.bytes();
         String originalFilename = sanitizeFilename(file.getOriginalFilename());
         UUID evidenceId = UUID.randomUUID();
         String extension = contentType.equals("image/png") ? ".png" : ".jpg";
@@ -85,7 +89,7 @@ public class EvidenceStorageService {
 
         try {
             Files.createDirectories(destination.getParent());
-            Files.write(destination, bytes, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);
+            Files.write(destination, sanitizedBytes, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);
             IncidentEvidence evidence = new IncidentEvidence(
                     evidenceId,
                     reportId,
@@ -131,7 +135,7 @@ public class EvidenceStorageService {
         }
     }
 
-    private String validateAndDetectImage(byte[] bytes) {
+    private ImageData validateAndSanitizeImage(byte[] bytes) {
         String detectedType;
         if (bytes.length >= 8
                 && (bytes[0] & 0xff) == 0x89
@@ -157,14 +161,31 @@ public class EvidenceStorageService {
                 if (width < 1 || height < 1 || (long) width * height > MAX_IMAGE_PIXELS) {
                     throw badRequest("La fotografía supera las dimensiones permitidas (20 megapíxeles).");
                 }
-                if (reader.read(0) == null) throw badRequest("La imagen está dañada o incompleta.");
+                BufferedImage decoded = reader.read(0);
+                if (decoded == null) throw badRequest("La imagen está dañada o incompleta.");
+
+                // Re-encodear solo los píxeles elimina EXIF y otros metadatos incrustados
+                // (por ejemplo coordenadas GPS del teléfono) antes de guardar la evidencia.
+                ByteArrayOutputStream output = new ByteArrayOutputStream();
+                String format = detectedType.equals("image/png") ? "png" : "jpeg";
+                if (!ImageIO.write(decoded, format, output)) {
+                    throw badRequest("No se pudo normalizar la fotografía.");
+                }
+                byte[] sanitized = output.toByteArray();
+                if (sanitized.length > MAX_FILE_BYTES) {
+                    throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE,
+                            "La fotografía normalizada supera el límite de 5 MB.");
+                }
+                return new ImageData(detectedType, sanitized);
             } finally {
                 reader.dispose();
             }
         } catch (IOException exception) {
             throw badRequest("La imagen está dañada o incompleta.");
         }
-        return detectedType;
+    }
+
+    private record ImageData(String contentType, byte[] bytes) {
     }
 
     private Path resolveStoragePath(String storageKey) {
